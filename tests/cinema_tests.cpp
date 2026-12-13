@@ -196,27 +196,6 @@ TEST(Screening, ValidatesDatesAndConflicts) {
     EXPECT_THROW(cinema.screening(show), std::invalid_argument);
 }
 
-TEST(Tickets, EditsOwnerAndCancelsIndividually) {
-    MemoryStore storage;
-    Cinema cinema(storage);
-    EXPECT_THROW(cinema.book(1, {{{1, 1}, "   "}}), std::invalid_argument);
-    const int id = cinema.book(1, {{{1, 1}, " Иван Петров "}, {{1, 2}, "Анна Соколова"}});
-    const Ticket first = cinema.booking(id).tickets[0];
-    const Ticket second = cinema.booking(id).tickets[1];
-    EXPECT_EQ(first.owner, "Иван Петров");
-    EXPECT_EQ(second.owner, "Анна Соколова");
-    EXPECT_NE(first.id, second.id);
-    cinema.updateTicketOwner(id, second.id, "Анна Иванова");
-    EXPECT_EQ(cinema.booking(id).tickets[1].owner, "Анна Иванова");
-    cinema.cancelTicket(id, first.id);
-    EXPECT_FALSE(cinema.bookingAt(1, {1, 1}));
-    EXPECT_EQ(cinema.bookingAt(1, {1, 2}), id);
-    cinema.cancelTicket(id, second.id);
-    EXPECT_EQ(cinema.bookedCount(1), 0);
-    const int next = cinema.book(1, passengers({{1, 1}}));
-    EXPECT_TRUE(cinema.booking(next).tickets[0].id > second.id);
-}
-
 TEST(Storage, RestoresCatalogAndMigratesLegacyFile) {
     TestFiles files;
     BookingFile storage(files.path);
@@ -290,9 +269,53 @@ TEST(Hall, RejectsInvalidSizeAndDuplicateNames) {
     EXPECT_EQ(model.screenings().size(), 4u);
 }
 
-TEST(Tickets, ChargesMixedFaresInSeatOrder) {
+// GoogleTest constructs a fresh store and model for each ticket scenario.
+class Tickets : public ::testing::Test {
+protected:
     MemoryStore store;
-    Cinema model(store);
+    Cinema model{store};
+
+    void SetUp() override;
+    void TearDown() override;
+};
+
+void Tickets::SetUp() {
+    ASSERT_TRUE(model.bookings().empty());
+    ASSERT_TRUE(model.history().empty());
+    ASSERT_EQ(model.bookedCount(1), 0);
+}
+
+void Tickets::TearDown() {
+    // Reopen the store to check that the model and saved snapshot agree.
+    const Cinema restored(store);
+    EXPECT_EQ(restored.bookedCount(1), model.bookedCount(1));
+    EXPECT_EQ(restored.history().size(), model.history().size());
+    for (int seat = 1; seat <= 3; ++seat) {
+        EXPECT_EQ(restored.bookingAt(1, {1, seat}), model.bookingAt(1, {1, seat}));
+    }
+}
+
+TEST_F(Tickets, EditsOwnerAndCancelsIndividually) {
+    EXPECT_THROW(model.book(1, {{{1, 1}, "   "}}), std::invalid_argument);
+    const int id = model.book(1, {{{1, 1}, " Иван Петров "}, {{1, 2}, "Анна Соколова"}});
+    ASSERT_EQ(model.booking(id).tickets.size(), 2u);
+    const Ticket first = model.booking(id).tickets[0];
+    const Ticket second = model.booking(id).tickets[1];
+    EXPECT_EQ(first.owner, "Иван Петров");
+    EXPECT_EQ(second.owner, "Анна Соколова");
+    EXPECT_NE(first.id, second.id);
+    model.updateTicketOwner(id, second.id, "Анна Иванова");
+    EXPECT_EQ(model.booking(id).tickets[1].owner, "Анна Иванова");
+    model.cancelTicket(id, first.id);
+    EXPECT_FALSE(model.bookingAt(1, {1, 1}));
+    EXPECT_EQ(model.bookingAt(1, {1, 2}), id);
+    model.cancelTicket(id, second.id);
+    EXPECT_EQ(model.bookedCount(1), 0);
+    const int next = model.book(1, passengers({{1, 1}}));
+    EXPECT_TRUE(model.booking(next).tickets[0].id > second.id);
+}
+
+TEST_F(Tickets, ChargesMixedFaresInSeatOrder) {
     const int id = model.book(1, {{{1, 3}, "Борис", Fare::Vip}, {{1, 2}, "Анна"}});
     const std::vector<Ticket>& tickets = model.booking(id).tickets;
     ASSERT_EQ(tickets.size(), 2u);
@@ -303,9 +326,7 @@ TEST(Tickets, ChargesMixedFaresInSeatOrder) {
     EXPECT_EQ(tickets.front().price + tickets.back().price, 750);
 }
 
-TEST(Tickets, RejectsLegacyRateForNewTickets) {
-    MemoryStore store;
-    Cinema model(store);
+TEST_F(Tickets, RejectsLegacyRateForNewTickets) {
     EXPECT_THROW(model.book(1, {{{1, 1}, "Анна", Fare::Legacy}}), std::invalid_argument);
     EXPECT_TRUE(model.bookings().empty());
     EXPECT_EQ(store.load().nextTicketId, 1);
