@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>App</class>
+ <widget class="QWidget" name="App"><property name="geometry"><rect><x>0</x><y>0</y><width>910</width><height>550</height></rect></property>
+ <property name="windowTitle"><string>Кинотеатр — бронирование мест</string></property>
+ <property name="styleSheet"><string notr="true">QWidget#App {background:#f3f5f8; color:#202d41;} QLabel {color:#26354a;} QLabel#title {font-size:26px;font-weight:bold;} QLabel#screen {background:#e2e8ef;color:#394b63;padding:5px;} QLabel#availability {color:#245e55;font-weight:bold;} QGroupBox {background:white;border:1px solid #ccd5de;border-radius:8px;margin-top:12px;padding:12px 8px 8px;} QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 6px;} QPushButton,QComboBox {padding:6px;border:1px solid #bcc8d6;border-radius:5px;background:white;} QPushButton:hover {border-color:#376da4;} QPushButton#action {background:#245d90;color:white;} QPushButton:disabled {background:#e8ebee;color:#68778a;} QPushButton[seatState="chosen"] {background:#215e96;color:white;} QPushButton[seatState="booked"] {background:#f9ddad;color:#663c08;} QPushButton[seatState="free"] {background:#e4edf7;} </string></property>
+ <layout class="QVBoxLayout" name="page"><item><layout class="QHBoxLayout" name="toolbar"><item><widget class="QLabel" name="title"><property name="text"><string>Бронирование мест</string></property></widget></item>
+<item><spacer name="stretch"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>16</width><height>12</height></size></property></spacer></item>
+<item><widget class="QPushButton" name="halls"><property name="text"><string>Залы и места</string></property></widget></item>
+<item><widget class="QPushButton" name="screenings"><property name="text"><string>Сеансы</string></property></widget></item>
+<item><widget class="QPushButton" name="tickets"><property name="text"><string>Билеты</string></property></widget></item></layout></item>
+<item><layout class="QHBoxLayout" name="showRow"><item><widget class="QLabel" name="showLabel"><property name="text"><string>Сеанс</string></property></widget></item>
+<item><widget class="QComboBox" name="shows"><property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy></property></widget></item></layout></item>
+<item><layout class="QHBoxLayout" name="panels"><item><widget class="QGroupBox" name="plan"><property name="title"><string>План зала</string></property><layout class="QVBoxLayout" name="room"><item><widget class="QLabel" name="availability"><property name="text"><string></string></property></widget></item>
+<item><widget class="QLabel" name="screen"><property name="text"><string>ЭКРАН</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+<item><layout class="QGridLayout" name="seats"/></item>
+<item><widget class="QLabel" name="legend"><property name="text"><string>Синие — выбранные · Жёлтые — занятые · × — закрытые</string></property></widget></item></layout></widget></item>
+<item><widget class="QGroupBox" name="booking"><property name="title"><string>Бронь</string></property><property name="minimumSize"><size><width>215</width><height>0</height></size></property><layout class="QVBoxLayout" name="bookingLayout"><item><widget class="QLabel" name="summary"><property name="textFormat"><enum>Qt::PlainText</enum></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+<item><widget class="QPushButton" name="action"><property name="text"><string>Забронировать</string></property></widget></item>
+<item><widget class="QPushButton" name="secondary"><property name="text"><string>Сбросить выбор</string></property></widget></item></layout></widget></item></layout></item>
+<item><widget class="QLabel" name="status"><property name="text"><string></string></property></widget></item></layout></widget>
+ <resources/>
+ <connections/>
+</ui>

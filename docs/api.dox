@@ -1,0 +1,66 @@
+/**
+ * @mainpage Cinema Booking API
+ *
+ * @section workflow From a seat plan to a ticket
+ * A cinema::Hall supplies the plan for every cinema::Screening held in it.
+ * A cinema::Booking groups one or more named tickets for a single screening.
+ * Two screenings can issue tickets for the same coordinates independently.
+ *
+ * The following example uses a new file in the working directory. On its first
+ * load, cinema::BookingFile supplies a demo schedule with screening 1.
+ * Subsequent loads read the saved catalog and bookings.
+ * @code{.cpp}
+ * #include "booking_file.hpp"
+ *
+ * void bookAndReleaseSeats() {
+ *     cinema::BookingFile file{"example-bookings.txt"};
+ *     cinema::Cinema cinema{file};
+ *     const int booking = cinema.book(1, {{{1, 2}, "Anna"}, {{1, 3}, "Boris"}});
+ *     const int firstTicket = cinema.booking(booking).tickets.front().id;
+ *     cinema.cancelTicket(booking, firstTicket);
+ *     cinema.cancel(booking);
+ * }
+ * @endcode
+ *
+ * @section dispatch Inheritance and runtime polymorphism
+ * cinema::BookingFile and cinema::MemoryStore implement the pure virtual
+ * operations of cinema::BookingStore. The main window uses the same model
+ * in both modes. Normal startup selects a file, while `--demo` selects a fresh
+ * in-memory store without opening or locking the operator's data file.
+ *
+ * The reference passed to the model keeps the concrete store's dynamic type.
+ * The same call to save() writes a file or replaces the in-memory snapshot.
+ * @code{.cpp}
+ * void issueTicket(const cinema::BookingStore& store) {
+ *     cinema::Cinema model(store);
+ *     model.book(1, {{{1, 2}, "Anna"}});
+ * }
+ *
+ * void demonstrateStorage() {
+ *     cinema::MemoryStore memory;
+ *     cinema::BookingFile file{"example-file.txt"};
+ *     issueTicket(memory);
+ *     issueTicket(file);
+ * }
+ * @endcode
+ * Run this example with a new file. Another model using the same store can
+ * reload the ticket. A new memory store starts with an empty seating plan.
+ *
+ * @section consistency Changes and failure handling
+ * cinema::Cinema validates the proposed snapshot, calls cinema::BookingStore::save()
+ * and then publishes it in memory. A failed operation leaves both the previous
+ * set of active tickets and the next available identifiers intact. Applications
+ * should reacquire record references after a successful change.
+ *
+ * @section storage Storage and migration
+ * cinema::BookingFile writes CINEMA2 snapshots containing all halls, screenings,
+ * tickets and identifier counters. When reading CINEMA1, it reconstructs the
+ * original demo schedule, keeps the booking numbers and seat coordinates and
+ * assigns ticket numbers. The operator can supply the missing names later.
+ * The next successful change saves the upgraded snapshot.
+ *
+ * @section layers Entry points
+ * - cinema::Cinema owns the booking rules and the current snapshot.
+ * - cinema::BookingStore is the common interface for disk and memory storage.
+ * - App displays the Qt Designer seat plan. ui::manageTickets() opens the ticket editor.
+ */
