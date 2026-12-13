@@ -35,6 +35,12 @@ QString seatLabel(cinema::Seat seat) {
     return QStringLiteral("Ряд %1, место %2").arg(seat.row).arg(seat.number);
 }
 
+QString ticketPrice(const cinema::Ticket& ticket) {
+    if (ticket.fare == cinema::Fare::Legacy) return QStringLiteral("Без тарифа");
+    const QString label = ticket.fare == cinema::Fare::Vip ? QStringLiteral("VIP") : QStringLiteral("Обычный");
+    return QStringLiteral("%1 · %2 ₽").arg(label).arg(ticket.price);
+}
+
 /// Report model or storage errors while preserving the operator's current input.
 bool attempt(QWidget* parent, const std::function<void()>& operation) {
     try {
@@ -96,6 +102,10 @@ public:
     int currentBookingId() const;
     /// Add a command and optionally enable it only when a row is selected.
     void addAction(const QString& caption, bool needsRow, const std::function<void()>& action);
+    /// Place ticket search controls above the table.
+    void addFilters(QWidget* filters);
+    /// Prevent changes to archived tickets.
+    void setReadOnly(bool readOnly);
     /// Show guidance when the catalogue has no entries.
     void setEmptyMessage(const QString& text);
 
@@ -177,8 +187,30 @@ void Catalogue::addAction(const QString& caption, bool needsRow,
     connect(button, &QPushButton::clicked, this, [this, action] { attempt(this, action); });
 }
 
+void Catalogue::addFilters(QWidget* filters) {
+    QVBoxLayout* page = static_cast<QVBoxLayout*>(layout());
+    page->insertWidget(0, filters);
+}
+
+void Catalogue::setReadOnly(bool readOnly) {
+    for (int i = 0; i < actions_->count(); ++i) {
+        actions_->itemAt(i)->widget()->setVisible(!readOnly);
+    }
+}
+
 void Catalogue::setEmptyMessage(const QString& text) {
     empty_.setText(text);
+}
+
+/// Show an active or archived ticket when its number or owner matches the query.
+void appendTicket(Catalogue& dialog, const QString& query, int group, const cinema::Ticket& ticket,
+                  const std::string& title, const std::string& start, const std::string& hall) {
+    const QString owner = QString::fromStdString(ticket.owner);
+    if (!query.isEmpty() && query != QString::number(ticket.id) &&
+        !owner.contains(query, Qt::CaseInsensitive)) return;
+    dialog.append({QString::number(ticket.id), QString::number(group), QString::fromStdString(title),
+                   QString::fromStdString(start), QString::fromStdString(hall), seatLabel(ticket.seat),
+                   ticketPrice(ticket), owner.isEmpty() ? QStringLiteral("Без имени") : owner}, ticket.id, group);
 }
 
 /// Edit hall metadata, returning the saved identifier or zero on cancellation.
@@ -247,6 +279,11 @@ void editSeats(QWidget* parent, cinema::Cinema& model, int hallId) {
 
 /// Edit a screening, returning the committed identifier or zero on cancellation.
 int editScreening(QWidget* parent, cinema::Cinema& model, int id) {
+    if (id && model.bookedCount(id) > 0) {
+        QMessageBox::information(parent, QStringLiteral("Сеанс с билетами"),
+                                 QStringLiteral("Сначала отмените действующие билеты на этот сеанс."));
+        return 0;
+    }
     if (model.halls().empty()) {
         QMessageBox::information(parent, QStringLiteral("Сеансы"), QStringLiteral("Сначала добавьте зал."));
         return 0;
@@ -389,24 +426,48 @@ void manageTickets(QWidget* parent, cinema::Cinema& model, int bookingId) {
                                        : QStringLiteral("Именные билеты"),
                      {QStringLiteral("Билет №"), QStringLiteral("Бронь №"), QStringLiteral("Фильм"),
                       QStringLiteral("Начало"), QStringLiteral("Зал"), QStringLiteral("Место"),
-                      QStringLiteral("ФИО владельца")});
-    dialog.setEmptyMessage(QStringLiteral("Действующих билетов нет."));
+                      QStringLiteral("Тариф"), QStringLiteral("ФИО владельца")});
+    dialog.resize(1040, 460);
+    QWidget* filters = new QWidget(&dialog);
+    QHBoxLayout* bar = new QHBoxLayout(filters);
+    bar->setContentsMargins(0, 0, 0, 0);
+    QComboBox* mode = new QComboBox(filters);
+    mode->setObjectName("ticketMode");
+    mode->addItems({QStringLiteral("Действующие"), QStringLiteral("История отмен")});
+    QLineEdit* search = new QLineEdit(filters);
+    search->setObjectName("ticketSearch");
+    search->setClearButtonEnabled(true);
+    search->setPlaceholderText(QStringLiteral("Номер билета или ФИО владельца"));
+    bar->addWidget(mode);
+    bar->addWidget(search, 1);
+    dialog.addFilters(filters);
+
     const std::function<void(int)> refresh = [&](int id) {
         dialog.clearRows();
-        for (const cinema::Booking& booking : model.bookings()) {
-            if (bookingId && booking.id != bookingId) continue;
-            const cinema::Screening& screening = model.screening(booking.screeningId);
-            const QString hall = QString::fromStdString(model.hall(screening.hallId).name);
-            for (const cinema::Ticket& ticket : booking.tickets) {
-                const QString owner = ticket.owner.empty() ? QStringLiteral("Без имени")
-                                                           : QString::fromStdString(ticket.owner);
-                dialog.append({QString::number(ticket.id), QString::number(booking.id),
-                               QString::fromStdString(screening.title), QString::fromStdString(screening.start),
-                               hall, seatLabel(ticket.seat), owner}, ticket.id, booking.id);
+        const bool archived = mode->currentIndex() == 1;
+        dialog.setReadOnly(archived);
+        const QString query = search->text().trimmed();
+        dialog.setEmptyMessage(!query.isEmpty() ? QStringLiteral("Билеты не найдены.")
+            : archived ? QStringLiteral("Отменённых билетов нет.") : QStringLiteral("Действующих билетов нет."));
+        if (archived) {
+            for (const cinema::CancelledTicket& record : model.history()) {
+                if (bookingId && record.bookingId != bookingId) continue;
+                appendTicket(dialog, query, record.bookingId, record.ticket, record.title, record.start, record.hallName);
+            }
+        } else {
+            for (const cinema::Booking& booking : model.bookings()) {
+                if (bookingId && booking.id != bookingId) continue;
+                const cinema::Screening& show = model.screening(booking.screeningId);
+                const std::string& hall = model.hall(show.hallId).name;
+                for (const cinema::Ticket& ticket : booking.tickets) {
+                    appendTicket(dialog, query, booking.id, ticket, show.title, show.start, hall);
+                }
             }
         }
         dialog.selectId(id);
     };
+    QObject::connect(search, &QLineEdit::textChanged, &dialog, [&] { refresh(0); });
+    QObject::connect(mode, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(0); });
     dialog.addAction(QStringLiteral("Изменить ФИО"), true, [&] {
         const int id = dialog.currentId();
         editOwner(&dialog, model, dialog.currentBookingId(), id);
@@ -444,7 +505,19 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
     grid->setColumnStretch(1, 1);
     grid->addWidget(new QLabel(QStringLiteral("Место"), fields), 0, 0);
     grid->addWidget(new QLabel(QStringLiteral("ФИО владельца"), fields), 0, 1);
+    grid->addWidget(new QLabel(QStringLiteral("Тариф"), fields), 0, 2);
     std::vector<QLineEdit*> editors;
+    std::vector<QComboBox*> fares;
+    QLabel total;
+    total.setObjectName("ticketTotal");
+    const std::function<void()> updateTotal = [&fares, &total] {
+        int amount = 0;
+        for (const QComboBox* choice : fares) {
+            const cinema::Fare fare = static_cast<cinema::Fare>(choice->currentData().toInt());
+            amount += cinema::rateFor(fare).price();
+        }
+        total.setText(QStringLiteral("Итого: %1 ₽").arg(amount));
+    };
     for (const cinema::Seat seat : seats) {
         const int row = static_cast<int>(editors.size()) + 1;
         const QString label = seatLabel(seat);
@@ -453,11 +526,20 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
         editors.push_back(owner);
         grid->addWidget(new QLabel(label, fields), row, 0);
         grid->addWidget(owner, row, 1);
+        QComboBox* fare = new QComboBox(fields);
+        fare->setAccessibleName(QStringLiteral("Тариф · %1").arg(label));
+        fare->addItem(QStringLiteral("Обычный · %1 ₽").arg(cinema::rateFor(cinema::Fare::Regular).price()),
+                      static_cast<int>(cinema::Fare::Regular));
+        fare->addItem(QStringLiteral("VIP · %1 ₽").arg(cinema::rateFor(cinema::Fare::Vip).price()),
+                      static_cast<int>(cinema::Fare::Vip));
+        fares.push_back(fare);
+        grid->addWidget(fare, row, 2);
+        QObject::connect(fare, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, updateTotal);
         if (seats.size() > 1) {
             QPushButton* apply = new QPushButton(QStringLiteral("Для всех"), fields);
             apply->setToolTip(QStringLiteral("Указать это имя для всех билетов"));
             apply->setAutoDefault(false);
-            grid->addWidget(apply, row, 2);
+            grid->addWidget(apply, row, 3);
             QObject::connect(apply, &QPushButton::clicked, &dialog, [owner, &editors] {
                 const QString name = owner->text();
                 for (QLineEdit* editor : editors) editor->setText(name);
@@ -466,6 +548,8 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
     }
     scroll.setWidget(fields);
     layout.addWidget(&scroll);
+    layout.addWidget(&total);
+    updateTotal();
     std::vector<cinema::PassengerSeat> result;
     addEditorButtons(dialog, layout, QStringLiteral("Оформить билеты"), [&] {
         result.clear();
@@ -482,11 +566,12 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
                         .arg(seatLabel(seats.at(index))));
                 return false;
             }
-            result.push_back({seats.at(index), name});
+            const cinema::Fare fare = static_cast<cinema::Fare>(fares.at(index)->currentData().toInt());
+            result.push_back({seats.at(index), name, fare});
         }
         return true;
     });
-    dialog.resize(510, std::min(460, 130 + 38 * static_cast<int>(seats.size())));
+    dialog.resize(700, std::min(540, 180 + 38 * static_cast<int>(seats.size())));
     editors.front()->setFocus();
     if (dialog.exec() != QDialog::Accepted) return std::nullopt;
     return result;

@@ -112,6 +112,9 @@ const std::vector&lt; <a class="el" href="structcinema_1_1_screening.html">Scree
 <tr class="memitem:accbd6a1864ca85d7eb859115251f827b" id="r_accbd6a1864ca85d7eb859115251f827b"><td class="memItemLeft" align="right" valign="top"><a id="accbd6a1864ca85d7eb859115251f827b" name="accbd6a1864ca85d7eb859115251f827b"></a>
 const std::vector&lt; <a class="el" href="structcinema_1_1_booking.html">Booking</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>bookings</b> () const noexcept</td></tr>
 <tr class="memdesc:accbd6a1864ca85d7eb859115251f827b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return all active bookings. <br /></td></tr>
+<tr class="memitem:ac83885c0247c52451264968d952c29a5" id="r_ac83885c0247c52451264968d952c29a5"><td class="memItemLeft" align="right" valign="top"><a id="ac83885c0247c52451264968d952c29a5" name="ac83885c0247c52451264968d952c29a5"></a>
+const std::vector&lt; <a class="el" href="structcinema_1_1_cancelled_ticket.html">CancelledTicket</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>history</b> () const noexcept</td></tr>
+<tr class="memdesc:ac83885c0247c52451264968d952c29a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read cancelled tickets in recording order, including deleted screenings. <br /></td></tr>
 <tr class="memitem:a6466990e9bfead2db95a6c0b863ae54b" id="r_a6466990e9bfead2db95a6c0b863ae54b"><td class="memItemLeft" align="right" valign="top"><a id="a6466990e9bfead2db95a6c0b863ae54b" name="a6466990e9bfead2db95a6c0b863ae54b"></a>
 const <a class="el" href="structcinema_1_1_hall.html">Hall</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>hall</b> (int id) const</td></tr>
 <tr class="memdesc:a6466990e9bfead2db95a6c0b863ae54b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Look up a hall by its persistent identifier. <br /></td></tr>
@@ -150,10 +153,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>updateTicketOwner</b>
 <tr class="memdesc:abca4a40ae50b3f30e44896aaba42036d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replace the name on an active ticket identified within its booking. <br /></td></tr>
 <tr class="memitem:a44c92d55e33f2fce30161c997e59f766" id="r_a44c92d55e33f2fce30161c997e59f766"><td class="memItemLeft" align="right" valign="top"><a id="a44c92d55e33f2fce30161c997e59f766" name="a44c92d55e33f2fce30161c997e59f766"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>cancelTicket</b> (int bookingId, int ticketId)</td></tr>
-<tr class="memdesc:a44c92d55e33f2fce30161c997e59f766"><td class="mdescLeft">&#160;</td><td class="mdescRight">Release one seat. Cancelling the final ticket also closes the booking. <br /></td></tr>
+<tr class="memdesc:a44c92d55e33f2fce30161c997e59f766"><td class="mdescLeft">&#160;</td><td class="mdescRight">Archive the ticket and release its seat. Cancelling the final ticket also closes the booking. <br /></td></tr>
 <tr class="memitem:a1fe42995bb7b420afe291009aa39cbaa" id="r_a1fe42995bb7b420afe291009aa39cbaa"><td class="memItemLeft" align="right" valign="top"><a id="a1fe42995bb7b420afe291009aa39cbaa" name="a1fe42995bb7b420afe291009aa39cbaa"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>cancel</b> (int bookingId)</td></tr>
-<tr class="memdesc:a1fe42995bb7b420afe291009aa39cbaa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cancel an entire booking and release all its seats. <br /></td></tr>
+<tr class="memdesc:a1fe42995bb7b420afe291009aa39cbaa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Archive every remaining ticket and release all seats in this booking. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Manages halls, screenings and ticket ownership for a single operator. </p>
@@ -190,7 +193,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>cancel</b> (int booki
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::invalid_argument</td><td>A seat is outside the plan, closed or repeated, or an input is invalid. </td></tr>
-    <tr><td class="paramname">std::logic_error</td><td>A requested seat already has a ticket for this screening. </td></tr>
+    <tr><td class="paramname"><a class="el" href="classcinema_1_1_seat_occupied.html" title="A ticket already occupies the requested seat for this screening.">SeatOccupied</a></td><td>A requested seat already has a ticket for this screening. </td></tr>
   </table>
   </dd>
 </dl>
@@ -288,7 +291,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>cancel</b> (int booki
 <dl class="section return"><dt>Returns</dt><dd>The new or existing screening identifier. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::logic_error</td><td>Screenings overlap in one hall or a ticketed screening changes halls. </td></tr>
+    <tr><td class="paramname"><a class="el" href="classcinema_1_1_schedule_conflict.html" title="Two screenings in the same hall overlap.">ScheduleConflict</a></td><td>Screenings overlap in the same hall. </td></tr>
+    <tr><td class="paramname"><a class="el" href="classcinema_1_1_screening_locked.html" title="An edit or deletion would invalidate an active ticket.">ScreeningLocked</a></td><td>A screening with active tickets would change. </td></tr>
   </table>
   </dd>
 </dl>

@@ -147,10 +147,20 @@ void App::refresh() {
         if (inspected_) {
             const cinema::Booking& booking = model_.booking(*inspected_);
             detail = QString("Бронь № %1\nБилетов: %2").arg(booking.id).arg(booking.tickets.size());
+            long long total = 0;
+            bool priced = true;
+            for (const cinema::Ticket& ticket : booking.tickets) {
+                if (ticket.fare == cinema::Fare::Legacy) priced = false;
+                total += ticket.price;
+            }
+            if (priced) detail += QString(" · %1 ₽").arg(total);
             const std::size_t previewSize = std::min<std::size_t>(4, booking.tickets.size());
             for (std::size_t index = 0; index < previewSize; ++index) {
                 const cinema::Ticket& ticket = booking.tickets[index];
                 detail += QString("\n%1 · билет № %2").arg(position(ticket.seat)).arg(ticket.id);
+                if (ticket.fare != cinema::Fare::Legacy) {
+                    detail += QString(" · %1 ₽").arg(ticket.price);
+                }
             }
             if (booking.tickets.size() > previewSize) detail += "\nВсе места — в списке билетов.";
         } else if (!selected_.empty()) {

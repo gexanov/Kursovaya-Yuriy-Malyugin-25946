@@ -103,9 +103,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a329650c2d74ac462664a53b585dc3f95" id="r_a329650c2d74ac462664a53b585dc3f95"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a329650c2d74ac462664a53b585dc3f95">manageScreenings</a> (QWidget *parent, <a class="el" href="classcinema_1_1_cinema.html">cinema::Cinema</a> &amp;model)</td></tr>
 <tr class="memdesc:a329650c2d74ac462664a53b585dc3f95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open the film schedule to create, edit or remove screenings.  <br /></td></tr>
 <tr class="memitem:a5422358ac5d942e7ef6ba507e04d111f" id="r_a5422358ac5d942e7ef6ba507e04d111f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5422358ac5d942e7ef6ba507e04d111f">manageTickets</a> (QWidget *parent, <a class="el" href="classcinema_1_1_cinema.html">cinema::Cinema</a> &amp;model, int bookingId=0)</td></tr>
-<tr class="memdesc:a5422358ac5d942e7ef6ba507e04d111f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inspect ticket details, edit owners, or cancel tickets and bookings.  <br /></td></tr>
+<tr class="memdesc:a5422358ac5d942e7ef6ba507e04d111f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Search active or cancelled tickets by number or owner.  <br /></td></tr>
 <tr class="memitem:afbbaa6c8d4d26ca681e2e34886079631" id="r_afbbaa6c8d4d26ca681e2e34886079631"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::vector&lt; <a class="el" href="structcinema_1_1_passenger_seat.html">cinema::PassengerSeat</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afbbaa6c8d4d26ca681e2e34886079631">passengerNames</a> (QWidget *parent, const std::vector&lt; <a class="el" href="structcinema_1_1_seat.html">cinema::Seat</a> &gt; &amp;seats)</td></tr>
-<tr class="memdesc:afbbaa6c8d4d26ca681e2e34886079631"><td class="mdescLeft">&#160;</td><td class="mdescRight">Collect a ticket owner's name for each selected seat.  <br /></td></tr>
+<tr class="memdesc:afbbaa6c8d4d26ca681e2e34886079631"><td class="mdescLeft">&#160;</td><td class="mdescRight">Collect the name and fare for each selected seat and display the total.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>User interface for managing the cinema and issuing named tickets. </p>
@@ -194,8 +194,8 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Inspect ticket details, edit owners, or cancel tickets and bookings. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Search active or cancelled tickets by number or owner. </p>
+<p>Only active tickets can be edited. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">parent</td><td>Parent window of the modal dialogue. </td></tr>
     <tr><td class="paramname">model</td><td>Cinema containing the active bookings. </td></tr>
@@ -225,7 +225,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Collect a ticket owner's name for each selected seat. </p>
+<p>Collect the name and fare for each selected seat and display the total. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">parent</td><td>Parent window of the modal dialogue. </td></tr>

@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['row_0',['row',['../structcinema_1_1_seat.html#a984073e37e583b68aa676d8717bd2644',1,'cinema::Seat']]],
-  ['rows_1',['rows',['../structcinema_1_1_hall.html#abbf86159c6d4a052f79499d086a448f7',1,'cinema::Hall']]]
+  ['owner_0',['owner',['../structcinema_1_1_passenger_seat.html#a274507be3dfd90f347a4f6a9c0d82964',1,'cinema::PassengerSeat::owner'],['../structcinema_1_1_ticket.html#a1d4cf0fc3973f42f14869df2ea04a21a',1,'cinema::Ticket::owner']]]
 ];

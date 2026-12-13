@@ -29,7 +29,7 @@ void manageHalls(QWidget* parent, cinema::Cinema& model);
 void manageScreenings(QWidget* parent, cinema::Cinema& model);
 
 /**
- * @brief Inspect ticket details, edit owners, or cancel tickets and bookings.
+ * @brief Search active or cancelled tickets by number or owner. Only active tickets can be edited.
  * @param parent Parent window of the modal dialogue.
  * @param model Cinema containing the active bookings.
  * @param bookingId Booking to display, or zero to display all active bookings.
@@ -37,7 +37,7 @@ void manageScreenings(QWidget* parent, cinema::Cinema& model);
 void manageTickets(QWidget* parent, cinema::Cinema& model, int bookingId = 0);
 
 /**
- * @brief Collect a ticket owner's name for each selected seat.
+ * @brief Collect the name and fare for each selected seat and display the total.
  * @param parent Parent window of the modal dialogue.
  * @param seats Selected positions in their desired display order.
  * @return Named seats in input order, or std::nullopt on cancellation or empty input.

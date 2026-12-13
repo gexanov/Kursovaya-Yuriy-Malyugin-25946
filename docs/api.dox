@@ -15,7 +15,7 @@
  * void bookAndReleaseSeats() {
  *     cinema::BookingFile file{"example-bookings.txt"};
  *     cinema::Cinema cinema{file};
- *     const int booking = cinema.book(1, {{{1, 2}, "Anna"}, {{1, 3}, "Boris"}});
+ *     const int booking = cinema.book(1, {{{1, 2}, "Anna"}, {{1, 3}, "Boris", cinema::Fare::Vip}});
  *     const int firstTicket = cinema.booking(booking).tickets.front().id;
  *     cinema.cancelTicket(booking, firstTicket);
  *     cinema.cancel(booking);
@@ -52,12 +52,26 @@
  * set of active tickets and the next available identifiers intact. Applications
  * should reacquire record references after a successful change.
  *
+ * @section pricing Fares, cancellations and screening edits
+ * cinema::rateFor() returns a cinema::TicketRate reference. The virtual price()
+ * call selects the regular rate (300 rubles) or VIP rate (450 rubles).
+ * Each cinema::Ticket retains the category and amount applied at issue.
+ * cinema::Cinema::cancelTicket() and cinema::Cinema::cancel() release seats
+ * and append a cinema::CancelledTicket for each cancellation in the same commit.
+ * cinema::Cinema::history() returns these records even after a screening is removed.
+ * The ticket window filters the active list and history by ticket ID or owner.
+ *
+ * cinema::ScreeningLocked protects ticketed screenings against edits and deletion.
+ * cinema::SeatOccupied signals a collision and cinema::ScheduleConflict indicates
+ * overlapping screenings in a hall.
+ *
  * @section storage Storage and migration
- * cinema::BookingFile writes CINEMA2 snapshots containing all halls, screenings,
- * tickets and identifier counters. When reading CINEMA1, it reconstructs the
- * original demo schedule, keeps the booking numbers and seat coordinates and
- * assigns ticket numbers. The operator can supply the missing names later.
- * The next successful change saves the upgraded snapshot.
+ * cinema::BookingFile writes CINEMA3 snapshots containing the schedule,
+ * active bookings, cancelled tickets and identifier counters. CINEMA2 retains
+ * its catalog and names. For CINEMA1 the reader restores the sample schedule
+ * and assigns ticket numbers. Both older formats keep their original seats.
+ * A legacy ticket has no recorded price. The next successful change saves
+ * the updated snapshot without inventing a charge or earlier cancellations.
  *
  * @section layers Entry points
  * - cinema::Cinema owns the booking rules and the current snapshot.

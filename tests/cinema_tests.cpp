@@ -4,10 +4,9 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
+#include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace {
@@ -27,90 +26,77 @@ void FailingStore::save(const BookingData& updated) const {
     MemoryStore::save(updated);
 }
 
-void require(bool condition, const char* message) {
-    if (!condition) {
-        throw std::runtime_error(message);
-    }
-}
-
-template <class Error, class Operation>
-void requireError(Operation operation) {
-    try {
-        operation();
-    } catch (const Error&) {
-        return;
-    }
-    throw std::runtime_error("Expected an exception");
-}
-
 std::vector<PassengerSeat> passengers(std::initializer_list<Seat> seats) {
     std::vector<PassengerSeat> result;
     for (const Seat seat : seats) result.push_back({seat, "Тестовый зритель"});
     return result;
 }
 
-void booksSeveralSeats() {
+TEST(Booking, IssuesNamedTicketsInSeatOrder) {
     MemoryStore storage;
     Cinema cinema(storage);
     const int id = cinema.book(1, passengers({{2, 2}, {1, 1}}));
-    require(id == 1, "The first booking should have number 1");
-    require(cinema.bookingAt(1, {1, 1}) == id, "The first seat must be booked");
-    require(cinema.bookingAt(1, {2, 2}) == id, "The second seat must be booked");
+    EXPECT_EQ(id, 1);
+    EXPECT_EQ(cinema.bookingAt(1, {1, 1}), id);
+    EXPECT_EQ(cinema.bookingAt(1, {2, 2}), id);
     const std::vector<Ticket>& tickets = cinema.booking(id).tickets;
-    require(tickets.size() == 2 && tickets[0].seat == Seat{1, 1} && tickets[1].seat == Seat{2, 2},
-            "The booking should contain both tickets in hall order");
-    require(cinema.bookedCount(1) == 2, "The hall total must include both booked seats");
+    ASSERT_EQ(tickets.size(), 2u);
+    EXPECT_EQ(tickets[0].seat, (Seat{1, 1}));
+    EXPECT_EQ(tickets[1].seat, (Seat{2, 2}));
+    EXPECT_EQ(cinema.bookedCount(1), 2);
 }
 
-void rejectsCollisionAndSeparatesScreenings() {
+TEST(Booking, ConflictRejectsGroupButNotOtherScreenings) {
     MemoryStore storage;
     Cinema cinema(storage);
     cinema.book(1, passengers({{1, 1}}));
-    requireError<std::logic_error>([&] { cinema.book(1, passengers({{1, 1}, {1, 2}})); });
-    require(!cinema.bookingAt(1, {1, 2}), "A partially conflicting booking must fail as a group");
-    require(cinema.bookedCount(1) == 1, "A rejected booking must not change the count");
-    require(cinema.book(2, passengers({{1, 1}})) == 2, "A different screening may book the same seat");
+    EXPECT_THROW(cinema.book(1, passengers({{1, 1}, {1, 2}})), SeatOccupied);
+    EXPECT_FALSE(cinema.bookingAt(1, {1, 2}));
+    EXPECT_EQ(cinema.bookedCount(1), 1);
+    EXPECT_EQ(cinema.book(2, passengers({{1, 1}})), 2);
 }
 
-void releasesAllSeatsOnCancellation() {
+TEST(Booking, CancelsWholeGroup) {
     MemoryStore storage;
     Cinema cinema(storage);
     const int id = cinema.book(1, passengers({{1, 1}, {1, 2}}));
     const int other = cinema.book(2, passengers({{1, 1}}));
     cinema.cancel(id);
-    require(!cinema.bookingAt(1, {1, 1}), "Cancellation must free the first seat");
-    require(!cinema.bookingAt(1, {1, 2}), "Cancellation must free the second seat");
-    require(cinema.bookingAt(2, {1, 1}) == other, "Cancellation must leave other screenings alone");
-    requireError<std::invalid_argument>([&] { cinema.booking(id); });
-    require(cinema.book(1, passengers({{1, 1}})) == 3, "Cancelled identifiers must not be reused");
+    EXPECT_FALSE(cinema.bookingAt(1, {1, 1}));
+    EXPECT_FALSE(cinema.bookingAt(1, {1, 2}));
+    EXPECT_EQ(cinema.bookingAt(2, {1, 1}), other);
+    EXPECT_THROW(cinema.booking(id), std::invalid_argument);
+    EXPECT_EQ(cinema.book(1, passengers({{1, 1}})), 3);
 }
 
-void rejectsInvalidInput() {
+TEST(Booking, RejectsInvalidInput) {
     MemoryStore storage;
     Cinema cinema(storage);
-    requireError<std::invalid_argument>([&] { cinema.book(1, passengers({})); });
-    requireError<std::invalid_argument>([&] { cinema.book(1, passengers({{0, 2}})); });
-    requireError<std::invalid_argument>([&] { cinema.book(1, passengers({{1, maxSeatsPerRow + 1}})); });
-    requireError<std::invalid_argument>([&] { cinema.book(1, passengers({{1, 2}, {1, 2}})); });
-    requireError<std::invalid_argument>([&] { cinema.book(999, passengers({{1, 1}})); });
-    requireError<std::invalid_argument>([&] { cinema.cancel(999); });
-    require(storage.load().nextId == 1, "Invalid operations must not consume an identifier");
+    EXPECT_THROW(cinema.book(1, passengers({})), std::invalid_argument);
+    EXPECT_THROW(cinema.book(1, passengers({{0, 2}})), std::invalid_argument);
+    EXPECT_THROW(cinema.book(1, passengers({{1, maxSeatsPerRow + 1}})), std::invalid_argument);
+    EXPECT_THROW(cinema.book(1, passengers({{1, 2}, {1, 2}})), std::invalid_argument);
+    EXPECT_THROW(cinema.book(999, passengers({{1, 1}})), std::invalid_argument);
+    EXPECT_THROW(cinema.cancel(999), std::invalid_argument);
+    EXPECT_EQ(storage.load().nextId, 1);
 }
 
-void preservesStateOnWriteError() {
+TEST(Storage, RollsBackFailedWrite) {
     FailingStore storage;
     Cinema cinema(storage);
     const int id = cinema.book(1, passengers({{1, 1}}));
     storage.rejectWrites = true;
-    requireError<std::runtime_error>([&] { cinema.book(1, passengers({{1, 2}})); });
-    requireError<std::runtime_error>([&] { cinema.cancel(id); });
-    require(cinema.bookingAt(1, {1, 1}) == id, "Failed cancellation must keep existing booking");
-    require(!cinema.bookingAt(1, {1, 2}), "Failed save must keep new seats free");
+    EXPECT_THROW(cinema.book(1, passengers({{1, 2}})), std::runtime_error);
+    EXPECT_THROW(cinema.cancel(id), std::runtime_error);
+    EXPECT_EQ(cinema.bookingAt(1, {1, 1}), id);
+    EXPECT_FALSE(cinema.bookingAt(1, {1, 2}));
     const Cinema restored(storage);
-    require(restored.bookingAt(1, {1, 1}) == id && !restored.bookingAt(1, {1, 2}),
-            "Rejected writes must preserve the stored snapshot");
+    EXPECT_EQ(restored.bookingAt(1, {1, 1}), id);
+    EXPECT_FALSE(restored.bookingAt(1, {1, 2}));
+    EXPECT_TRUE(restored.history().empty());
+    EXPECT_TRUE(cinema.history().empty());
     storage.rejectWrites = false;
-    require(cinema.book(1, passengers({{1, 2}})) == 2, "Failed save must not consume an identifier");
+    EXPECT_EQ(cinema.book(1, passengers({{1, 2}})), 2);
 }
 
 class TestFiles {
@@ -149,91 +135,89 @@ void checkStoreContract(const BookingStore& store) {
     issuing.cancelTicket(booking, cancelled);
 
     const Cinema restored(store);
-    require(!restored.bookingAt(1, {1, 2}), "The cancelled seat must be free after loading");
-    require(restored.bookingAt(1, {1, 3}) == booking && restored.bookedCount(1) == 1,
-            "The other seat must remain in the original booking");
+    EXPECT_FALSE(restored.bookingAt(1, {1, 2}));
+    EXPECT_EQ(restored.bookingAt(1, {1, 3}), booking);
+    EXPECT_EQ(restored.bookedCount(1), 1);
     const Ticket& ticket = restored.booking(booking).tickets.front();
-    require(ticket.id == retained && ticket.owner == "Анна", "The remaining ticket must keep its identity");
+    EXPECT_EQ(ticket.id, retained);
+    EXPECT_EQ(ticket.owner, "Анна");
 }
 
-void checksPolymorphicStorage() {
+TEST(Storage, BothStoresRespectTheContract) {
     TestFiles files;
     MemoryStore memory;
     BookingFile file(files.path);
     checkStoreContract(memory);
-    require(!std::filesystem::exists(files.path), "Demo bookings must stay in memory");
+    EXPECT_FALSE(std::filesystem::exists(files.path));
     checkStoreContract(file);
 
     const MemoryStore newDemo;
     const BookingFile reopened(files.path);
-    require(Cinema(newDemo).bookings().empty(), "A new demo must start with an empty plan");
-    require(Cinema(reopened).bookedCount(1) == 1, "The file must retain the booking across store instances");
+    const Cinema demo(newDemo);
+    EXPECT_TRUE(demo.bookings().empty());
+    const Cinema restored(reopened);
+    EXPECT_EQ(restored.bookedCount(1), 1);
 }
 
-void managesHallsAndSeats() {
+TEST(Hall, ProtectsActiveSeats) {
     MemoryStore storage;
     Cinema cinema(storage);
     const int hall = cinema.saveHall(0, "Малый зал", 2, 3);
-    require(cinema.hall(hall).rows == 2, "New hall should have its requested size");
+    EXPECT_EQ(cinema.hall(hall).rows, 2);
     cinema.saveHall(hall, "Новый зал", 3, 3);
     const int show = cinema.saveScreening(0, "Пример", "2026-12-20 12:00", 90, hall);
     cinema.setSeatEnabled(hall, {1, 2}, false);
-    require(!cinema.seatEnabled(hall, {1, 2}), "Closed seat should be unavailable");
-    requireError<std::invalid_argument>([&] { cinema.book(show, passengers({{1, 2}})); });
+    EXPECT_FALSE(cinema.seatEnabled(hall, {1, 2}));
+    EXPECT_THROW(cinema.book(show, passengers({{1, 2}})), std::invalid_argument);
     cinema.setSeatEnabled(hall, {1, 2}, true);
     const int id = cinema.book(show, passengers({{1, 2}}));
-    requireError<std::logic_error>([&] { cinema.setSeatEnabled(hall, {1, 2}, false); });
-    requireError<std::logic_error>([&] { cinema.saveHall(hall, "Новый зал", 3, 1); });
-    requireError<std::logic_error>([&] { cinema.removeHall(hall); });
+    EXPECT_THROW(cinema.setSeatEnabled(hall, {1, 2}, false), std::logic_error);
+    EXPECT_THROW(cinema.saveHall(hall, "Новый зал", 3, 1), std::logic_error);
+    EXPECT_THROW(cinema.removeHall(hall), std::logic_error);
     cinema.cancel(id);
     cinema.removeScreening(show);
     cinema.removeHall(hall);
-    requireError<std::invalid_argument>([&] { cinema.hall(hall); });
+    EXPECT_THROW(cinema.hall(hall), std::invalid_argument);
 }
 
-void managesScreenings() {
+TEST(Screening, ValidatesDatesAndConflicts) {
     MemoryStore storage;
     Cinema cinema(storage);
-    requireError<std::logic_error>([&] {
-        cinema.saveScreening(0, "Пересечение", "2026-12-20 12:30", 20, 1);
-    });
-    requireError<std::invalid_argument>([&] {
-        cinema.saveScreening(0, "Ошибка даты", "2026-02-29 12:30", 20, 2);
-    });
+    EXPECT_THROW(cinema.saveScreening(0, "Пересечение", "2026-12-20 12:30", 20, 1), std::logic_error);
+    EXPECT_THROW(cinema.saveScreening(0, "Ошибка даты", "2026-02-29 12:30", 20, 2), std::invalid_argument);
     const int show = cinema.saveScreening(0, "Параллельный сеанс", "2026-12-20 12:30", 20, 2);
     cinema.saveScreening(show, "Переименование", "2026-12-20 13:00", 60, 2);
-    require(cinema.screening(show).title == "Переименование", "Editing should keep the screening id");
+    EXPECT_EQ(cinema.screening(show).title, "Переименование");
     const int id = cinema.book(show, passengers({{1, 1}}));
-    requireError<std::logic_error>([&] { cinema.removeScreening(show); });
-    requireError<std::logic_error>([&] {
-        cinema.saveScreening(show, "Перенос", "2026-12-21 13:00", 60, 1);
-    });
+    EXPECT_THROW(cinema.removeScreening(show), ScreeningLocked);
+    EXPECT_THROW(cinema.saveScreening(show, "Перенос", "2026-12-21 13:00", 60, 1), std::logic_error);
     cinema.cancel(id);
     cinema.removeScreening(show);
-    requireError<std::invalid_argument>([&] { cinema.screening(show); });
+    EXPECT_THROW(cinema.screening(show), std::invalid_argument);
 }
 
-void assignsAndCancelsIndividualTickets() {
+TEST(Tickets, EditsOwnerAndCancelsIndividually) {
     MemoryStore storage;
     Cinema cinema(storage);
-    requireError<std::invalid_argument>([&] { cinema.book(1, {{{1, 1}, "   "}}); });
+    EXPECT_THROW(cinema.book(1, {{{1, 1}, "   "}}), std::invalid_argument);
     const int id = cinema.book(1, {{{1, 1}, " Иван Петров "}, {{1, 2}, "Анна Соколова"}});
     const Ticket first = cinema.booking(id).tickets[0];
     const Ticket second = cinema.booking(id).tickets[1];
-    require(first.owner == "Иван Петров" && second.owner == "Анна Соколова" && first.id != second.id,
-            "Each seat should have a separately numbered named ticket");
+    EXPECT_EQ(first.owner, "Иван Петров");
+    EXPECT_EQ(second.owner, "Анна Соколова");
+    EXPECT_NE(first.id, second.id);
     cinema.updateTicketOwner(id, second.id, "Анна Иванова");
-    require(cinema.booking(id).tickets[1].owner == "Анна Иванова", "Owner must be editable");
+    EXPECT_EQ(cinema.booking(id).tickets[1].owner, "Анна Иванова");
     cinema.cancelTicket(id, first.id);
-    require(!cinema.bookingAt(1, {1, 1}) && cinema.bookingAt(1, {1, 2}) == id,
-            "Cancelling one ticket must release only that ticket's seat");
+    EXPECT_FALSE(cinema.bookingAt(1, {1, 1}));
+    EXPECT_EQ(cinema.bookingAt(1, {1, 2}), id);
     cinema.cancelTicket(id, second.id);
-    require(cinema.bookedCount(1) == 0, "Cancelling the last ticket must close the booking");
+    EXPECT_EQ(cinema.bookedCount(1), 0);
     const int next = cinema.book(1, passengers({{1, 1}}));
-    require(cinema.booking(next).tickets[0].id > second.id, "Cancelled ticket numbers must not be reused");
+    EXPECT_TRUE(cinema.booking(next).tickets[0].id > second.id);
 }
 
-void roundTripsTheFile() {
+TEST(Storage, RestoresCatalogAndMigratesLegacyFile) {
     TestFiles files;
     BookingFile storage(files.path);
     Cinema first(storage);
@@ -242,51 +226,165 @@ void roundTripsTheFile() {
     first.setSeatEnabled(newHall, {1, 2}, false);
     const int newShow = first.saveScreening(0, "Проверка", "2026-12-20 15:00", 80, newHall);
     Cinema reopened(storage);
-    require(reopened.booking(id).tickets[0].owner == "Иван Петров", "Owner must survive reopening");
-    require(reopened.screening(newShow).hallId == newHall &&
-            !reopened.seatEnabled(newHall, {1, 2}), "Edited catalog must survive reopening");
-    require(reopened.bookingAt(1, {1, 2}) == id, "A saved booking must survive reopening");
+    EXPECT_EQ(reopened.booking(id).tickets[0].owner, "Иван Петров");
+    EXPECT_EQ(reopened.screening(newShow).hallId, newHall);
+    EXPECT_FALSE(reopened.seatEnabled(newHall, {1, 2}));
+    EXPECT_EQ(reopened.bookingAt(1, {1, 2}), id);
     reopened.cancel(id);
     Cinema afterCancellation(storage);
-    require(!afterCancellation.bookingAt(1, {1, 2}), "Cancellation must survive reopening");
-    require(afterCancellation.book(1, passengers({{1, 1}})) == id + 1, "Sequence must persist even when all bookings are cancelled");
+    EXPECT_FALSE(afterCancellation.bookingAt(1, {1, 2}));
+    EXPECT_EQ(afterCancellation.book(1, passengers({{1, 1}})), id + 1);
 
     std::ofstream(files.path, std::ios::trunc) << "CINEMA1 4 1\n3 3 1 6 8\n";
     Cinema migrated(storage);
-    require(migrated.booking(3).tickets[0].seat == Seat{6, 8}, "Legacy booking must keep its seat");
-    require(migrated.booking(3).tickets[0].owner.empty(), "Legacy tickets did not have owners");
+    EXPECT_EQ(migrated.booking(3).tickets[0].seat, (Seat{6, 8}));
+    EXPECT_TRUE(migrated.booking(3).tickets[0].owner.empty());
     migrated.updateTicketOwner(3, migrated.booking(3).tickets[0].id, "Иван Петров");
     Cinema named(storage);
-    require(named.booking(3).tickets[0].owner == "Иван Петров", "Legacy owner must be editable");
+    EXPECT_EQ(named.booking(3).tickets[0].owner, "Иван Петров");
 
     std::ofstream(files.path, std::ios::trunc) << "CINEMA1 3 2\n1 1 1 1 1\n2 1 1 1 1\n";
-    requireError<std::logic_error>([&] { Cinema broken(storage); });
+    EXPECT_THROW({ Cinema broken(storage); }, std::logic_error);
     std::ofstream(files.path, std::ios::trunc) << "CINEMA1 2 1\n1 1 1 1\n";
-    requireError<std::runtime_error>([&] { Cinema broken(storage); });
+    EXPECT_THROW({ Cinema broken(storage); }, std::runtime_error);
+}
+
+TEST(Screening, LocksAllDetailsUntilLastTicketIsCancelled) {
+    MemoryStore store;
+    Cinema model(store);
+    const Screening show = model.screening(1);
+    const int id = model.book(1, passengers({{1, 1}, {1, 2}}));
+    EXPECT_THROW(model.saveScreening(1, "Другой фильм", show.start, show.duration, 1), ScreeningLocked);
+    EXPECT_THROW(model.saveScreening(1, show.title, "2026-12-21 17:00", show.duration, 1), ScreeningLocked);
+    EXPECT_THROW(model.saveScreening(1, show.title, show.start, 80, 1), ScreeningLocked);
+    EXPECT_THROW(model.saveScreening(1, show.title, show.start, show.duration, 2), ScreeningLocked);
+    EXPECT_EQ(model.saveScreening(1, show.title, show.start, show.duration, 1), 1);
+    model.cancelTicket(id, model.booking(id).tickets.front().id);
+    EXPECT_THROW(model.removeScreening(1), ScreeningLocked);
+    EXPECT_EQ(model.screening(1).title, show.title);
+    EXPECT_EQ(model.screening(1).start, show.start);
+    model.cancel(id);
+    EXPECT_EQ(model.saveScreening(1, "Другой фильм", "2026-12-21 17:00", 80, 2), 1);
+    EXPECT_EQ(model.screening(1).hallId, 2);
+}
+
+TEST(Screening, AcceptsBackToBackShowsAndRejectsOneMinuteOverlap) {
+    MemoryStore store;
+    Cinema model(store);
+    EXPECT_THROW(model.saveScreening(0, "Рано", "2026-12-20 13:39", 60, 1), ScheduleConflict);
+    EXPECT_GT(model.saveScreening(0, "Вовремя", "2026-12-20 13:40", 60, 1), 0);
+    EXPECT_THROW(model.saveScreening(0, "Ноль", "2026-12-21 10:00", 0, 1), std::invalid_argument);
+    EXPECT_THROW(model.saveScreening(0, "Долго", "2026-12-21 10:00", 481, 1), std::invalid_argument);
+    EXPECT_THROW(model.saveScreening(0, "Дата", "2026/12/21 10:00", 30, 1), std::invalid_argument);
+    EXPECT_GT(model.saveScreening(0, "Февраль", "2028-02-29 23:59", 90, 1), 0);
+    EXPECT_THROW(model.saveScreening(0, "Март", "2028-03-01 00:01", 20, 1), ScheduleConflict);
+}
+
+TEST(Hall, RejectsInvalidSizeAndDuplicateNames) {
+    MemoryStore store;
+    Cinema model(store);
+    EXPECT_THROW(model.saveHall(0, " Зал 1 ", 2, 2), std::logic_error);
+    EXPECT_THROW(model.saveHall(0, "Пустой", 0, 2), std::invalid_argument);
+    EXPECT_THROW(model.saveHall(0, "Большой", 1, maxSeatsPerRow + 1), std::invalid_argument);
+    EXPECT_EQ(model.halls().size(), 2u);
+    EXPECT_EQ(model.screenings().size(), 4u);
+}
+
+TEST(Tickets, ChargesMixedFaresInSeatOrder) {
+    MemoryStore store;
+    Cinema model(store);
+    const int id = model.book(1, {{{1, 3}, "Борис", Fare::Vip}, {{1, 2}, "Анна"}});
+    const std::vector<Ticket>& tickets = model.booking(id).tickets;
+    ASSERT_EQ(tickets.size(), 2u);
+    EXPECT_EQ(tickets.front().price, 300);
+    EXPECT_EQ(tickets.back().price, 450);
+    EXPECT_EQ(tickets.back().owner, "Борис");
+    EXPECT_EQ(tickets.back().fare, Fare::Vip);
+    EXPECT_EQ(tickets.front().price + tickets.back().price, 750);
+}
+
+TEST(Tickets, RejectsLegacyRateForNewTickets) {
+    MemoryStore store;
+    Cinema model(store);
+    EXPECT_THROW(model.book(1, {{{1, 1}, "Анна", Fare::Legacy}}), std::invalid_argument);
+    EXPECT_TRUE(model.bookings().empty());
+    EXPECT_EQ(store.load().nextTicketId, 1);
+}
+
+TEST(History, KeepsOriginalDetailsAfterRebookingAndDeletingShow) {
+    TestFiles files;
+    BookingFile file(files.path);
+    Cinema model(file);
+    const Screening show = model.screening(1);
+    const int id = model.book(1, {{{1, 1}, "Анна", Fare::Vip}, {{1, 2}, "Борис"}});
+    const int first = model.booking(id).tickets.front().id;
+    model.updateTicketOwner(id, first, "Анна \"А\" Смирнова");
+    model.cancelTicket(id, first);
+    ASSERT_EQ(model.history().size(), 1u);
+    EXPECT_THROW(model.cancelTicket(id, first), std::invalid_argument);
+    const int fresh = model.book(1, passengers({{1, 1}}));
+    const Cinema other(file);
+    EXPECT_EQ(other.bookingAt(1, {1, 1}), fresh);
+    EXPECT_EQ(other.bookingAt(1, {1, 2}), id);
+    ASSERT_EQ(other.history().size(), 1u);
+    model.cancel(id);
+    model.cancel(fresh);
+    model.removeScreening(1);
+    const Cinema restored(file);
+    ASSERT_EQ(restored.history().size(), 3u);
+    const CancelledTicket& record = restored.history().front();
+    EXPECT_EQ(record.ticket.owner, "Анна \"А\" Смирнова");
+    EXPECT_EQ(record.ticket.price, 450);
+    EXPECT_EQ(record.ticket.fare, Fare::Vip);
+    EXPECT_EQ(record.ticket.id, first);
+    EXPECT_EQ(record.bookingId, id);
+    EXPECT_EQ(record.hallName, "Зал 1");
+    EXPECT_EQ(record.start, show.start);
+    EXPECT_EQ(record.title, show.title);
+    EXPECT_TRUE(restored.bookings().empty());
+}
+
+TEST(History, WholeGroupIsArchivedExactlyOnce) {
+    MemoryStore store;
+    Cinema model(store);
+    const int id = model.book(1, passengers({{1, 1}, {1, 2}}));
+    model.cancel(id);
+    EXPECT_THROW(model.cancel(id), std::invalid_argument);
+    ASSERT_EQ(model.history().size(), 2u);
+    EXPECT_NE(model.history()[0].ticket.id, model.history()[1].ticket.id);
+    EXPECT_EQ(model.bookedCount(1), 0);
+}
+
+TEST(Storage, MigratesCinema2WithoutInventingPrices) {
+    TestFiles files;
+    std::ofstream(files.path) << "CINEMA2 2 2 2 3\n1 1 1\n1 \"Hall\" 2 2 0\n"
+                             << "1 1 60 \"2026-12-20 12:00\" \"Film\"\n1 1 1\n2 1 2 \"Anna\"\n";
+    BookingFile file(files.path);
+    Cinema model(file);
+    EXPECT_EQ(model.booking(1).tickets.front().fare, Fare::Legacy);
+    EXPECT_EQ(model.booking(1).tickets.front().owner, "Anna");
+    model.cancel(1);
+    const int id = model.book(1, {{{1, 2}, "Анна", Fare::Vip}});
+    const Cinema reopened(file);
+    EXPECT_EQ(reopened.booking(id).tickets.front().id, 3);
+    EXPECT_EQ(reopened.booking(id).tickets.front().price, 450);
+    ASSERT_EQ(reopened.history().size(), 1u);
+    EXPECT_EQ(reopened.history().front().ticket.price, 0);
+}
+
+TEST(Storage, RejectsBrokenHistoryAndDuplicateTicketNumbers) {
+    TestFiles files;
+    BookingFile file(files.path);
+    std::ofstream(files.path) << "CINEMA3 2 2 2 3\n0 0 0 1\n1 1";
+    EXPECT_THROW(file.load(), std::runtime_error);
+    MemoryStore store;
+    Cinema model(store);
+    const int id = model.book(1, passengers({{1, 1}, {1, 2}}));
+    model.cancelTicket(id, 1);
+    BookingData data = store.load();
+    data.history.front().ticket.id = 2;
+    store.save(data);
+    EXPECT_THROW({ Cinema broken(store); }, std::runtime_error);
 }
 
 } // namespace
-
-int main(int argc, char* argv[]) {
-    if (argc != 2) {
-        return 2;
-    }
-    const std::string_view scenario(argv[1]);
-    try {
-        if (scenario == "booking") booksSeveralSeats();
-        else if (scenario == "collision") rejectsCollisionAndSeparatesScreenings();
-        else if (scenario == "cancellation") releasesAllSeatsOnCancellation();
-        else if (scenario == "invalid") rejectsInvalidInput();
-        else if (scenario == "storage_failure") preservesStateOnWriteError();
-        else if (scenario == "file") roundTripsTheFile();
-        else if (scenario == "halls") managesHallsAndSeats();
-        else if (scenario == "screenings") managesScreenings();
-        else if (scenario == "tickets") assignsAndCancelsIndividualTickets();
-        else if (scenario == "polymorphism") checksPolymorphicStorage();
-        else return 2;
-        return 0;
-    } catch (const std::exception& error) {
-        std::cerr << scenario << ": " << error.what() << '\n';
-        return 1;
-    }
-}

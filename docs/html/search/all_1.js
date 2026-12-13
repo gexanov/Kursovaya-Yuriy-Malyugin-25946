@@ -9,6 +9,7 @@ var searchData=
   ['bookingat_6',['bookingAt',['../classcinema_1_1_cinema.html#a461f1eee44b0b5aab2b68914b843b6fc',1,'cinema::Cinema']]],
   ['bookingdata_7',['BookingData',['../structcinema_1_1_booking_data.html',1,'cinema']]],
   ['bookingfile_8',['BookingFile',['../classcinema_1_1_booking_file.html',1,'cinema::BookingFile'],['../classcinema_1_1_booking_file.html#aeebc3b87c81f8809d324357f5c08f365',1,'cinema::BookingFile::BookingFile()']]],
-  ['bookings_9',['bookings',['../structcinema_1_1_booking_data.html#ab7fca2565dd242556e5e0297f75138fd',1,'cinema::BookingData::bookings'],['../classcinema_1_1_cinema.html#accbd6a1864ca85d7eb859115251f827b',1,'cinema::Cinema::bookings()']]],
-  ['bookingstore_10',['BookingStore',['../classcinema_1_1_booking_store.html',1,'cinema']]]
+  ['bookingid_9',['bookingId',['../structcinema_1_1_cancelled_ticket.html#a7222324da8b87175ebda3183b4fcd5d8',1,'cinema::CancelledTicket']]],
+  ['bookings_10',['bookings',['../structcinema_1_1_booking_data.html#ab7fca2565dd242556e5e0297f75138fd',1,'cinema::BookingData::bookings'],['../classcinema_1_1_cinema.html#accbd6a1864ca85d7eb859115251f827b',1,'cinema::Cinema::bookings()']]],
+  ['bookingstore_11',['BookingStore',['../classcinema_1_1_booking_store.html',1,'cinema']]]
 ];

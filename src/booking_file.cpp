@@ -44,13 +44,33 @@ BookingData readLegacy(std::istream& input) {
     return data;
 }
 
-BookingData readCurrent(std::istream& input) {
+Ticket readTicket(std::istream& input, bool withFare) {
+    Ticket ticket{};
+    requireRead(static_cast<bool>(input >> ticket.id));
+    ticket.seat = readSeat(input);
+    requireRead(static_cast<bool>(input >> std::quoted(ticket.owner)));
+    if (withFare) {
+        const int code = readCount(input, static_cast<int>(Fare::Vip));
+        ticket.fare = static_cast<Fare>(code);
+        requireRead(static_cast<bool>(input >> ticket.price));
+    }
+    return ticket;
+}
+
+void writeTicket(std::ostream& output, const Ticket& ticket) {
+    output << ticket.id << ' ' << ticket.seat.row << ' ' << ticket.seat.number
+           << ' ' << std::quoted(ticket.owner) << ' ' << static_cast<int>(ticket.fare)
+           << ' ' << ticket.price << '\n';
+}
+
+BookingData readCatalog(std::istream& input, bool withHistory) {
     BookingData data;
     requireRead(static_cast<bool>(input >> data.nextId >> data.nextHallId >>
                                   data.nextScreeningId >> data.nextTicketId));
     const int halls = readCount(input, maxHalls);
     const int screenings = readCount(input, maxScreenings);
     const int bookings = readCount(input, screenings * maxSeats);
+    const int cancelled = withHistory ? readCount(input, data.nextTicketId) : 0;
     for (int i = 0; i < halls; ++i) {
         Hall hall{};
         requireRead(static_cast<bool>(input >> hall.id >> std::quoted(hall.name) >> hall.rows >> hall.seatsPerRow));
@@ -69,13 +89,16 @@ BookingData readCurrent(std::istream& input) {
         requireRead(static_cast<bool>(input >> booking.id >> booking.screeningId));
         const int tickets = readCount(input, maxSeats);
         for (int j = 0; j < tickets; ++j) {
-            Ticket ticket{};
-            requireRead(static_cast<bool>(input >> ticket.id));
-            ticket.seat = readSeat(input);
-            requireRead(static_cast<bool>(input >> std::quoted(ticket.owner)));
-            booking.tickets.push_back(std::move(ticket));
+            booking.tickets.push_back(readTicket(input, withHistory));
         }
         data.bookings.push_back(std::move(booking));
+    }
+    for (int i = 0; i < cancelled; ++i) {
+        CancelledTicket record{};
+        requireRead(static_cast<bool>(input >> record.bookingId >> record.screeningId
+            >> std::quoted(record.title) >> std::quoted(record.start) >> std::quoted(record.hallName)));
+        record.ticket = readTicket(input, true);
+        data.history.push_back(std::move(record));
     }
     return data;
 }
@@ -88,8 +111,9 @@ BookingData BookingFile::load() const {
     if (!std::filesystem::exists(path_)) return demoData();
     std::ifstream input(path_, std::ios::binary);
     std::string version;
-    requireRead(static_cast<bool>(input >> version) && (version == "CINEMA1" || version == "CINEMA2"));
-    BookingData data = version == "CINEMA1" ? readLegacy(input) : readCurrent(input);
+    requireRead(static_cast<bool>(input >> version));
+    requireRead(version == "CINEMA1" || version == "CINEMA2" || version == "CINEMA3");
+    BookingData data = version == "CINEMA1" ? readLegacy(input) : readCatalog(input, version == "CINEMA3");
     input >> std::ws;
     requireRead(!input.bad() && input.eof());
     return data;
@@ -100,9 +124,10 @@ void BookingFile::save(const BookingData& data) const {
     std::filesystem::path pending = path_;
     pending += ".tmp";
     std::ofstream output(pending, std::ios::binary | std::ios::trunc);
-    output << "CINEMA2 " << data.nextId << ' ' << data.nextHallId << ' '
+    output << "CINEMA3 " << data.nextId << ' ' << data.nextHallId << ' '
            << data.nextScreeningId << ' ' << data.nextTicketId << '\n';
-    output << data.halls.size() << ' ' << data.screenings.size() << ' ' << data.bookings.size() << '\n';
+    output << data.halls.size() << ' ' << data.screenings.size() << ' ' << data.bookings.size()
+           << ' ' << data.history.size() << '\n';
     for (const Hall& hall : data.halls) {
         output << hall.id << ' ' << std::quoted(hall.name) << ' ' << hall.rows << ' ' << hall.seatsPerRow
                << ' ' << hall.disabled.size();
@@ -115,10 +140,12 @@ void BookingFile::save(const BookingData& data) const {
     }
     for (const Booking& booking : data.bookings) {
         output << booking.id << ' ' << booking.screeningId << ' ' << booking.tickets.size() << '\n';
-        for (const Ticket& ticket : booking.tickets) {
-            output << ticket.id << ' ' << ticket.seat.row << ' ' << ticket.seat.number
-                   << ' ' << std::quoted(ticket.owner) << '\n';
-        }
+        for (const Ticket& ticket : booking.tickets) writeTicket(output, ticket);
+    }
+    for (const CancelledTicket& record : data.history) {
+        output << record.bookingId << ' ' << record.screeningId << ' ' << std::quoted(record.title)
+               << ' ' << std::quoted(record.start) << ' ' << std::quoted(record.hallName) << ' ';
+        writeTicket(output, record.ticket);
     }
     // Closing flushes buffered writes before the temporary file replaces the last snapshot.
     output.close();

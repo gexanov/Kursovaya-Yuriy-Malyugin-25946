@@ -1,11 +1,15 @@
 var cinema_8hpp =
 [
+    [ "cinema::SeatOccupied", "classcinema_1_1_seat_occupied.html", null ],
+    [ "cinema::ScheduleConflict", "classcinema_1_1_schedule_conflict.html", null ],
+    [ "cinema::ScreeningLocked", "classcinema_1_1_screening_locked.html", null ],
     [ "cinema::Seat", "structcinema_1_1_seat.html", "structcinema_1_1_seat" ],
     [ "cinema::Hall", "structcinema_1_1_hall.html", "structcinema_1_1_hall" ],
     [ "cinema::Screening", "structcinema_1_1_screening.html", "structcinema_1_1_screening" ],
     [ "cinema::PassengerSeat", "structcinema_1_1_passenger_seat.html", "structcinema_1_1_passenger_seat" ],
     [ "cinema::Ticket", "structcinema_1_1_ticket.html", "structcinema_1_1_ticket" ],
     [ "cinema::Booking", "structcinema_1_1_booking.html", "structcinema_1_1_booking" ],
+    [ "cinema::CancelledTicket", "structcinema_1_1_cancelled_ticket.html", "structcinema_1_1_cancelled_ticket" ],
     [ "cinema::BookingData", "structcinema_1_1_booking_data.html", "structcinema_1_1_booking_data" ],
     [ "cinema::BookingStore", "classcinema_1_1_booking_store.html", "classcinema_1_1_booking_store" ],
     [ "cinema::MemoryStore", "classcinema_1_1_memory_store.html", "classcinema_1_1_memory_store" ],

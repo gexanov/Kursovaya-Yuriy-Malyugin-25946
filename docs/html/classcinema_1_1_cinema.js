@@ -10,6 +10,7 @@ var classcinema_1_1_cinema =
     [ "cancelTicket", "classcinema_1_1_cinema.html#a44c92d55e33f2fce30161c997e59f766", null ],
     [ "hall", "classcinema_1_1_cinema.html#a6466990e9bfead2db95a6c0b863ae54b", null ],
     [ "halls", "classcinema_1_1_cinema.html#a02cd984fde1c53f37ae40cbbb30ef752", null ],
+    [ "history", "classcinema_1_1_cinema.html#ac83885c0247c52451264968d952c29a5", null ],
     [ "removeHall", "classcinema_1_1_cinema.html#af7e31c4bb0237f716ada0c8bb1e6a535", null ],
     [ "removeScreening", "classcinema_1_1_cinema.html#ab73eeba146af665bb1a9a196f08be006", null ],
     [ "saveHall", "classcinema_1_1_cinema.html#a81c0d04fbae42f085ff8fa93e041de7e", null ],

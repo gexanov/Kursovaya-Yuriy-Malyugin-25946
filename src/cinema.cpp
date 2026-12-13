@@ -129,6 +129,27 @@ bool startsBefore(const ScreeningInterval& first, const ScreeningInterval& secon
     return std::tie(first.hallId, first.start) < std::tie(second.hallId, second.start);
 }
 
+void validateTicket(const Ticket& ticket, int nextId, std::set<int>& ids) {
+    if (ticket.id <= 0 || ticket.id >= nextId || !ids.insert(ticket.id).second) {
+        throw std::runtime_error("Обнаружен неверный или повторный номер билета");
+    }
+    if (ticket.fare == Fare::Legacy) {
+        if (ticket.price != 0) throw std::runtime_error("Некорректная цена старого билета");
+    } else {
+        if ((ticket.fare != Fare::Regular && ticket.fare != Fare::Vip) || ticket.price <= 0) {
+            throw std::runtime_error("Некорректный тариф или цена билета");
+        }
+        if (ticket.owner.empty()) throw std::runtime_error("Не указан владелец билета");
+    }
+    if (!ticket.owner.empty()) checkedText(ticket.owner, "Введите ФИО владельца билета");
+}
+
+void archiveTicket(BookingData& data, const Booking& booking, const Ticket& ticket) {
+    const Screening& show = requireId(data.screenings, booking.screeningId);
+    const Hall& hall = requireId(data.halls, show.hallId);
+    data.history.push_back({booking.id, show.id, show.title, show.start, hall.name, ticket});
+}
+
 void validate(const BookingData& data) {
     if (data.halls.size() > maxHalls || data.screenings.size() > maxScreenings) {
         throw std::length_error("Достигнут предел количества залов или сеансов");
@@ -170,7 +191,7 @@ void validate(const BookingData& data) {
         const ScreeningInterval& previous = intervals[i - 1];
         const ScreeningInterval& current = intervals[i];
         if (previous.hallId == current.hallId && previous.end > current.start) {
-            throw std::logic_error("В этом зале уже есть сеанс на указанное время");
+            throw ScheduleConflict("В этом зале уже есть сеанс на указанное время");
         }
     }
 
@@ -182,17 +203,27 @@ void validate(const BookingData& data) {
         const Hall& hall = requireId(data.halls, screening.hallId);
         if (booking.tickets.empty()) throw std::runtime_error("Бронь без билетов");
         for (const Ticket& ticket : booking.tickets) {
-            if (ticket.id <= 0 || ticket.id >= data.nextTicketId || !tickets.insert(ticket.id).second) {
-                throw std::runtime_error("Обнаружен неверный или повторный номер билета");
-            }
+            validateTicket(ticket, data.nextTicketId, tickets);
             if (!enabled(hall, ticket.seat)) {
                 throw std::logic_error("Место с действующим билетом должно оставаться в зале открытым");
             }
             if (!occupied.emplace(screening.id, ticket.seat.row, ticket.seat.number).second) {
-                throw std::logic_error("Место уже занято на этом сеансе");
+                throw SeatOccupied("Место уже занято на этом сеансе");
             }
-            if (!ticket.owner.empty()) checkedText(ticket.owner, "Введите ФИО владельца билета");
         }
+    }
+    // A cancelled seat may have been rebooked or removed from the current plan.
+    for (const CancelledTicket& record : data.history) {
+        validateTicket(record.ticket, data.nextTicketId, tickets);
+        const Seat seat = record.ticket.seat;
+        if (record.bookingId < 1 || record.bookingId >= data.nextId ||
+            record.screeningId < 1 || record.screeningId >= data.nextScreeningId ||
+            seat.row < 1 || seat.row > maxRows || seat.number < 1 || seat.number > maxSeatsPerRow) {
+            throw std::runtime_error("Некорректная запись в истории отмен");
+        }
+        checkedText(record.title, "В истории нет названия фильма");
+        checkedText(record.hallName, "В истории нет названия зала");
+        startMinute(record.start);
     }
 }
 
@@ -238,6 +269,7 @@ Cinema::Cinema(const BookingStore& store) : store_(store), data_(store.load()) {
 const std::vector<Hall>& Cinema::halls() const noexcept { return data_.halls; }
 const std::vector<Screening>& Cinema::screenings() const noexcept { return data_.screenings; }
 const std::vector<Booking>& Cinema::bookings() const noexcept { return data_.bookings; }
+const std::vector<CancelledTicket>& Cinema::history() const noexcept { return data_.history; }
 const Hall& Cinema::hall(int id) const { return requireId(data_.halls, id); }
 const Screening& Cinema::screening(int id) const { return requireId(data_.screenings, id); }
 const Booking& Cinema::booking(int id) const { return requireId(data_.bookings, id); }
@@ -297,8 +329,11 @@ int Cinema::saveScreening(int id, std::string title, std::string start, int dura
         updated.screenings.push_back({id, std::move(title), std::move(start), duration, hallId});
     } else {
         Screening& item = requireId(updated.screenings, id);
-        if (hasBookings(data_, id) && item.hallId != hallId) {
-            throw std::logic_error("Сеанс с действующими билетами нельзя перенести в другой зал");
+        if (item.title == title && item.start == start && item.duration == duration && item.hallId == hallId) {
+            return id;
+        }
+        if (hasBookings(data_, id)) {
+            throw ScreeningLocked("Сначала отмените действующие билеты на этот сеанс");
         }
         item = {id, std::move(title), std::move(start), duration, hallId};
     }
@@ -307,7 +342,7 @@ int Cinema::saveScreening(int id, std::string title, std::string start, int dura
 }
 
 void Cinema::removeScreening(int id) {
-    if (hasBookings(data_, id)) throw std::logic_error("На сеанс оформлены действующие билеты");
+    if (hasBookings(data_, id)) throw ScreeningLocked("На сеанс оформлены действующие билеты");
     BookingData updated = data_;
     removeById(updated.screenings, id);
     commit(std::move(updated));
@@ -342,7 +377,7 @@ int Cinema::book(int screeningId, std::vector<PassengerSeat> seats) {
     for (PassengerSeat& item : seats) {
         if (!enabled(current, item.seat)) throw std::invalid_argument("Выбранное место недоступно");
         if (!unique.insert(item.seat).second) throw std::invalid_argument("Место выбрано дважды");
-        if (bookingAt(screeningId, item.seat)) throw std::logic_error("Место уже занято на этом сеансе");
+        if (bookingAt(screeningId, item.seat)) throw SeatOccupied("Место уже занято на этом сеансе");
         item.owner = checkedText(std::move(item.owner), "Введите ФИО владельца каждого билета");
     }
     std::sort(seats.begin(), seats.end(), [](const PassengerSeat& a, const PassengerSeat& b) { return a.seat < b.seat; });
@@ -350,7 +385,9 @@ int Cinema::book(int screeningId, std::vector<PassengerSeat> seats) {
     const int id = issue(updated.nextId);
     Booking booking{id, screeningId, {}};
     for (PassengerSeat& item : seats) {
-        booking.tickets.push_back({issue(updated.nextTicketId), item.seat, std::move(item.owner)});
+        const TicketRate& rate = rateFor(item.fare);
+        booking.tickets.push_back({issue(updated.nextTicketId), item.seat, std::move(item.owner),
+                                   item.fare, rate.price()});
     }
     updated.bookings.push_back(std::move(booking));
     commit(std::move(updated));
@@ -367,14 +404,19 @@ void Cinema::updateTicketOwner(int bookingId, int ticketId, std::string owner) {
 
 void Cinema::cancelTicket(int bookingId, int ticketId) {
     BookingData updated = data_;
-    std::vector<Ticket>& tickets = requireId(updated.bookings, bookingId).tickets;
-    removeById(tickets, ticketId);
-    if (tickets.empty()) removeById(updated.bookings, bookingId);
+    Booking& booking = requireId(updated.bookings, bookingId);
+    const std::vector<Ticket>::iterator ticket =
+        requireIdIterator(booking.tickets.begin(), booking.tickets.end(), ticketId);
+    archiveTicket(updated, booking, *ticket);
+    booking.tickets.erase(ticket);
+    if (booking.tickets.empty()) removeById(updated.bookings, bookingId);
     commit(std::move(updated));
 }
 
 void Cinema::cancel(int id) {
     BookingData updated = data_;
+    const Booking& booking = requireId(updated.bookings, id);
+    for (const Ticket& ticket : booking.tickets) archiveTicket(updated, booking, ticket);
     removeById(updated.bookings, id);
     commit(std::move(updated));
 }

@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['tickets_0',['tickets',['../structcinema_1_1_booking.html#ad1c820bb9a124bcf347e5b79afe7b9da',1,'cinema::Booking']]],
-  ['title_1',['title',['../structcinema_1_1_screening.html#a24da6736fd65c94651779b781b8df9e9',1,'cinema::Screening']]]
+  ['row_0',['row',['../structcinema_1_1_seat.html#a984073e37e583b68aa676d8717bd2644',1,'cinema::Seat']]],
+  ['rows_1',['rows',['../structcinema_1_1_hall.html#abbf86159c6d4a052f79499d086a448f7',1,'cinema::Hall']]]
 ];

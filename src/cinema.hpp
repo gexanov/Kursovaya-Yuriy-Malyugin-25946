@@ -3,7 +3,10 @@
  */
 #pragma once
 
+#include "fare.hpp"
+
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -14,6 +17,24 @@ constexpr int maxRows = 6;         ///< Largest number of rows in a hall.
 constexpr int maxSeatsPerRow = 8;  ///< Largest number of seats in one row.
 constexpr int maxHalls = 100;      ///< Maximum number of halls in a snapshot.
 constexpr int maxScreenings = 2000; ///< Maximum number of screenings in a snapshot.
+
+/// A ticket already occupies the requested seat for this screening.
+class SeatOccupied final : public std::logic_error {
+public:
+    using std::logic_error::logic_error;
+};
+
+/// Two screenings in the same hall overlap.
+class ScheduleConflict final : public std::logic_error {
+public:
+    using std::logic_error::logic_error;
+};
+
+/// An edit or deletion would invalidate an active ticket.
+class ScreeningLocked final : public std::logic_error {
+public:
+    using std::logic_error::logic_error;
+};
 
 /// One-based position in a hall. The same position can be used in different screenings.
 struct Seat {
@@ -48,6 +69,7 @@ struct Screening {
 struct PassengerSeat {
     Seat seat;         ///< Requested position in the screening's hall.
     std::string owner; ///< Name to print on the ticket.
+    Fare fare = Fare::Regular; ///< Admission category selected for this seat.
 };
 
 /// Active admission for one person and seat in the parent booking's screening.
@@ -55,6 +77,8 @@ struct Ticket {
     int id;            ///< Ticket number, unique across bookings.
     Seat seat;         ///< Occupied position.
     std::string owner; ///< Holder's name. May be empty on a migrated legacy ticket.
+    Fare fare = Fare::Legacy; ///< Original admission category.
+    int price = 0;     ///< Price at issue in rubles, or zero for an unpriced legacy ticket.
 };
 
 /// Group of tickets issued together for one screening.
@@ -62,6 +86,16 @@ struct Booking {
     int id;                      ///< Booking number, shared by its tickets.
     int screeningId;             ///< Screening attended by all ticket holders.
     std::vector<Ticket> tickets; ///< Remaining tickets, with at least one in an active booking.
+};
+
+/// Copy of a cancelled ticket independent of later schedule and hall changes.
+struct CancelledTicket {
+    int bookingId;         ///< Original group identifier.
+    int screeningId;       ///< Original screening identifier.
+    std::string title;     ///< Film title at cancellation.
+    std::string start;     ///< Scheduled start at cancellation.
+    std::string hallName;  ///< Name of the hall at cancellation.
+    Ticket ticket;         ///< Ticket with its final owner, seat and price.
 };
 
 /// Complete storage snapshot. Counters survive cancellation and deletion.
@@ -73,6 +107,7 @@ struct BookingData {
     std::vector<Hall> halls;          ///< Hall catalog.
     std::vector<Screening> screenings; ///< Film schedule.
     std::vector<Booking> bookings;    ///< Active bookings.
+    std::vector<CancelledTicket> history; ///< Cancellations in recording order.
 };
 
 /// Return the initial two halls and four screenings with all seats free.
@@ -125,6 +160,8 @@ public:
     const std::vector<Screening>& screenings() const noexcept;
     /// Return all active bookings.
     const std::vector<Booking>& bookings() const noexcept;
+    /// Read cancelled tickets in recording order, including deleted screenings.
+    const std::vector<CancelledTicket>& history() const noexcept;
     /// Look up a hall by its persistent identifier.
     const Hall& hall(int id) const;
     /// Look up a screening by its persistent identifier.
@@ -156,7 +193,8 @@ public:
      * @param duration Running time from 1 through 480 minutes.
      * @param hallId Destination hall identifier.
      * @return The new or existing screening identifier.
-     * @throws std::logic_error Screenings overlap in one hall or a ticketed screening changes halls.
+     * @throws ScheduleConflict Screenings overlap in the same hall.
+     * @throws ScreeningLocked A screening with active tickets would change.
      * @note A screening may start at the exact end time of the previous screening.
      */
     int saveScreening(int id, std::string title, std::string start, int duration, int hallId);
@@ -173,14 +211,14 @@ public:
      * @param seats Nonempty list of distinct open positions and their holders' names.
      * @return The new booking number.
      * @throws std::invalid_argument A seat is outside the plan, closed or repeated, or an input is invalid.
-     * @throws std::logic_error A requested seat already has a ticket for this screening.
+     * @throws SeatOccupied A requested seat already has a ticket for this screening.
      */
     int book(int screeningId, std::vector<PassengerSeat> seats);
     /// Replace the name on an active ticket identified within its booking.
     void updateTicketOwner(int bookingId, int ticketId, std::string owner);
-    /// Release one seat. Cancelling the final ticket also closes the booking.
+    /// Archive the ticket and release its seat. Cancelling the final ticket also closes the booking.
     void cancelTicket(int bookingId, int ticketId);
-    /// Cancel an entire booking and release all its seats.
+    /// Archive every remaining ticket and release all seats in this booking.
     void cancel(int bookingId);
 
 private:

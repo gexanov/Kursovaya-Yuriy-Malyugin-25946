@@ -95,7 +95,9 @@ $(function(){initNavTree('cinema_8hpp.html','',''); });
 
 <p>Cinema schedule, seat inventory and booking transactions.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &lt;optional&gt;</code><br />
+<div class="textblock"><code>#include &quot;<a class="el" href="fare_8hpp_source.html">fare.hpp</a>&quot;</code><br />
+<code>#include &lt;optional&gt;</code><br />
+<code>#include &lt;stdexcept&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
@@ -103,6 +105,12 @@ $(function(){initNavTree('cinema_8hpp.html','',''); });
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:cinema_3A_3ASeatOccupied" id="r_cinema_3A_3ASeatOccupied"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classcinema_1_1_seat_occupied.html">cinema::SeatOccupied</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A ticket already occupies the requested seat for this screening.  <a href="classcinema_1_1_seat_occupied.html#details">More...</a><br /></td></tr>
+<tr class="memitem:cinema_3A_3AScheduleConflict" id="r_cinema_3A_3AScheduleConflict"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classcinema_1_1_schedule_conflict.html">cinema::ScheduleConflict</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Two screenings in the same hall overlap.  <a href="classcinema_1_1_schedule_conflict.html#details">More...</a><br /></td></tr>
+<tr class="memitem:cinema_3A_3AScreeningLocked" id="r_cinema_3A_3AScreeningLocked"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classcinema_1_1_screening_locked.html">cinema::ScreeningLocked</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">An edit or deletion would invalidate an active ticket.  <a href="classcinema_1_1_screening_locked.html#details">More...</a><br /></td></tr>
 <tr class="memitem:cinema_3A_3ASeat" id="r_cinema_3A_3ASeat"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structcinema_1_1_seat.html">cinema::Seat</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One-based position in a hall. The same position can be used in different screenings.  <a href="structcinema_1_1_seat.html#details">More...</a><br /></td></tr>
 <tr class="memitem:cinema_3A_3AHall" id="r_cinema_3A_3AHall"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structcinema_1_1_hall.html">cinema::Hall</a></td></tr>
@@ -115,6 +123,8 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Active admission for one person and seat in the parent booking's screening.  <a href="structcinema_1_1_ticket.html#details">More...</a><br /></td></tr>
 <tr class="memitem:cinema_3A_3ABooking" id="r_cinema_3A_3ABooking"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structcinema_1_1_booking.html">cinema::Booking</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Group of tickets issued together for one screening.  <a href="structcinema_1_1_booking.html#details">More...</a><br /></td></tr>
+<tr class="memitem:cinema_3A_3ACancelledTicket" id="r_cinema_3A_3ACancelledTicket"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structcinema_1_1_cancelled_ticket.html">cinema::CancelledTicket</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy of a cancelled ticket independent of later schedule and hall changes.  <a href="structcinema_1_1_cancelled_ticket.html#details">More...</a><br /></td></tr>
 <tr class="memitem:cinema_3A_3ABookingData" id="r_cinema_3A_3ABookingData"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structcinema_1_1_booking_data.html">cinema::BookingData</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Complete storage snapshot. Counters survive cancellation and deletion.  <a href="structcinema_1_1_booking_data.html#details">More...</a><br /></td></tr>
 <tr class="memitem:cinema_3A_3ABookingStore" id="r_cinema_3A_3ABookingStore"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classcinema_1_1_booking_store.html">cinema::BookingStore</a></td></tr>
