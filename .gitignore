@@ -4,3 +4,6 @@
 /.vs/
 CMakeUserPresets.json
 *.user
+/docs/*.docx
+/docs/*.pdf
+/docs/*.pptx
