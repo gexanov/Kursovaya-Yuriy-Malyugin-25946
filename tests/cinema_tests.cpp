@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <memory>
+#include <utility>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -129,7 +131,10 @@ TestFiles::~TestFiles() {
 
 void checkStoreContract(const BookingStore& store) {
     Cinema issuing(store);
-    const int booking = issuing.book(1, {{{1, 2}, "Иван"}, {{1, 3}, "Анна"}});
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 2}, "Иван"});
+    requests.push_back({{1, 3}, "Анна"});
+    const int booking = issuing.book(1, std::move(requests));
     const int cancelled = issuing.booking(booking).tickets.front().id;
     const int retained = issuing.booking(booking).tickets.back().id;
     issuing.cancelTicket(booking, cancelled);
@@ -200,7 +205,10 @@ TEST(Storage, RestoresCatalogAndMigratesLegacyFile) {
     TestFiles files;
     BookingFile storage(files.path);
     Cinema first(storage);
-    const int id = first.book(1, {{{1, 1}, "Иван Петров"}, {{1, 2}, "Анна Соколова"}});
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 1}, "Иван Петров"});
+    requests.push_back({{1, 2}, "Анна Соколова"});
+    const int id = first.book(1, std::move(requests));
     const int newHall = first.saveHall(0, "Архивный зал", 1, 3);
     first.setSeatEnabled(newHall, {1, 2}, false);
     const int newShow = first.saveScreening(0, "Проверка", "2026-12-20 15:00", 80, newHall);
@@ -296,8 +304,13 @@ void Tickets::TearDown() {
 }
 
 TEST_F(Tickets, EditsOwnerAndCancelsIndividually) {
-    EXPECT_THROW(model.book(1, {{{1, 1}, "   "}}), std::invalid_argument);
-    const int id = model.book(1, {{{1, 1}, " Иван Петров "}, {{1, 2}, "Анна Соколова"}});
+    std::vector<PassengerSeat> invalid;
+    invalid.push_back({{1, 1}, "   "});
+    EXPECT_THROW(model.book(1, std::move(invalid)), std::invalid_argument);
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 1}, " Иван Петров "});
+    requests.push_back({{1, 2}, "Анна Соколова"});
+    const int id = model.book(1, std::move(requests));
     ASSERT_EQ(model.booking(id).tickets.size(), 2u);
     const Ticket first = model.booking(id).tickets[0];
     const Ticket second = model.booking(id).tickets[1];
@@ -316,7 +329,10 @@ TEST_F(Tickets, EditsOwnerAndCancelsIndividually) {
 }
 
 TEST_F(Tickets, ChargesMixedFaresInSeatOrder) {
-    const int id = model.book(1, {{{1, 3}, "Борис", Fare::Vip}, {{1, 2}, "Анна"}});
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 3}, "Борис", std::make_unique<VipRate>()});
+    requests.push_back({{1, 2}, "Анна"});
+    const int id = model.book(1, std::move(requests));
     const std::vector<Ticket>& tickets = model.booking(id).tickets;
     ASSERT_EQ(tickets.size(), 2u);
     EXPECT_EQ(tickets.front().price, 300);
@@ -326,8 +342,37 @@ TEST_F(Tickets, ChargesMixedFaresInSeatOrder) {
     EXPECT_EQ(tickets.front().price + tickets.back().price, 750);
 }
 
-TEST_F(Tickets, RejectsLegacyRateForNewTickets) {
-    EXPECT_THROW(model.book(1, {{{1, 1}, "Анна", Fare::Legacy}}), std::invalid_argument);
+TEST_F(Tickets, UsesTheSuppliedPriceForTheSameFareCode) {
+    class DiscountRate final : public TicketRate {
+    public:
+        Fare code() const override { return Fare::Regular; }
+        int price() const override { return 175; }
+    };
+    std::vector<PassengerSeat> seats;
+    seats.push_back({{1, 1}, "Анна", std::make_unique<DiscountRate>()});
+    seats.push_back({{1, 2}, "Борис", std::make_unique<RegularRate>()});
+    const int id = model.book(1, std::move(seats));
+    const std::vector<Ticket>& tickets = model.booking(id).tickets;
+    ASSERT_EQ(tickets.size(), 2u);
+    EXPECT_EQ(tickets.front().fare, tickets.back().fare);
+    EXPECT_EQ(tickets.front().price, 175);
+    EXPECT_EQ(tickets.back().price, 300);
+    const Cinema restored(store);
+    EXPECT_EQ(restored.booking(id).tickets.front().price, 175);
+}
+
+TEST_F(Tickets, RejectsMissingAndLegacyRatesForNewTickets) {
+    class LegacyRate final : public TicketRate {
+    public:
+        Fare code() const override { return Fare::Legacy; }
+        int price() const override { return 0; }
+    };
+    std::vector<PassengerSeat> missing;
+    missing.push_back({{1, 1}, "Анна", nullptr});
+    EXPECT_THROW(model.book(1, std::move(missing)), std::invalid_argument);
+    std::vector<PassengerSeat> legacy;
+    legacy.push_back({{1, 1}, "Анна", std::make_unique<LegacyRate>()});
+    EXPECT_THROW(model.book(1, std::move(legacy)), std::invalid_argument);
     EXPECT_TRUE(model.bookings().empty());
     EXPECT_EQ(store.load().nextTicketId, 1);
 }
@@ -337,7 +382,10 @@ TEST(History, KeepsOriginalDetailsAfterRebookingAndDeletingShow) {
     BookingFile file(files.path);
     Cinema model(file);
     const Screening show = model.screening(1);
-    const int id = model.book(1, {{{1, 1}, "Анна", Fare::Vip}, {{1, 2}, "Борис"}});
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 1}, "Анна", std::make_unique<VipRate>()});
+    requests.push_back({{1, 2}, "Борис"});
+    const int id = model.book(1, std::move(requests));
     const int first = model.booking(id).tickets.front().id;
     model.updateTicketOwner(id, first, "Анна \"А\" Смирнова");
     model.cancelTicket(id, first);
@@ -385,7 +433,9 @@ TEST(Storage, MigratesCinema2WithoutInventingPrices) {
     EXPECT_EQ(model.booking(1).tickets.front().fare, Fare::Legacy);
     EXPECT_EQ(model.booking(1).tickets.front().owner, "Anna");
     model.cancel(1);
-    const int id = model.book(1, {{{1, 2}, "Анна", Fare::Vip}});
+    std::vector<PassengerSeat> requests;
+    requests.push_back({{1, 2}, "Анна", std::make_unique<VipRate>()});
+    const int id = model.book(1, std::move(requests));
     const Cinema reopened(file);
     EXPECT_EQ(reopened.booking(id).tickets.front().id, 3);
     EXPECT_EQ(reopened.booking(id).tickets.front().price, 450);

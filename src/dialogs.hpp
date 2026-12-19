@@ -40,7 +40,7 @@ void manageTickets(QWidget* parent, cinema::Cinema& model, int bookingId = 0);
  * @brief Collect the name and fare for each selected seat and display the total.
  * @param parent Parent window of the modal dialogue.
  * @param seats Selected positions in their desired display order.
- * @return Named seats in input order, or std::nullopt on cancellation or empty input.
+ * @return Each request owns only the selected rate. Cancellation or empty input returns std::nullopt.
  */
 std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
     QWidget* parent, const std::vector<cinema::Seat>& seats);

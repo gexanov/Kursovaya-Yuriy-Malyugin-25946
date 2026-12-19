@@ -6,6 +6,7 @@
 #include <QStyle>
 #include <algorithm>
 #include <exception>
+#include <utility>
 
 namespace {
 QString position(cinema::Seat seat) {
@@ -104,9 +105,9 @@ void App::act() {
             clearSelection();
             form_->status->setText("Бронь отменена.");
         } else if (!selected_.empty()) {
-            const std::optional<std::vector<cinema::PassengerSeat>> names = ui::passengerNames(this, selected_);
+            std::optional<std::vector<cinema::PassengerSeat>> names = ui::passengerNames(this, selected_);
             if (!names) return;
-            inspected_ = model_.book(show, *names);
+            inspected_ = model_.book(show, std::move(*names));
             selected_.clear();
             form_->status->setText("Именные билеты оформлены.");
         }

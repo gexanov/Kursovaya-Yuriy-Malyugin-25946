@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['ratefor_0',['rateFor',['../namespacecinema.html#a9e0757d9bc472e737e8f2fdb74972771',1,'cinema']]],
+  ['rate_0',['rate',['../structcinema_1_1_passenger_seat.html#a940ac8255c8d8c622e39393778664eee',1,'cinema::PassengerSeat']]],
   ['regularrate_1',['RegularRate',['../classcinema_1_1_regular_rate.html',1,'cinema']]],
   ['removehall_2',['removeHall',['../classcinema_1_1_cinema.html#af7e31c4bb0237f716ada0c8bb1e6a535',1,'cinema::Cinema']]],
   ['removescreening_3',['removeScreening',['../classcinema_1_1_cinema.html#ab73eeba146af665bb1a9a196f08be006',1,'cinema::Cinema']]],

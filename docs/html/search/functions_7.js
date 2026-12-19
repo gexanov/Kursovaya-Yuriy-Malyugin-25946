@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['operator_3c_0',['operator&lt;',['../namespacecinema.html#a1b1d734eda82f36a48b2ac9b33f57aed',1,'cinema']]],
-  ['operator_3d_3d_1',['operator==',['../namespacecinema.html#ac0128a9758f651c4183b68791651ceb6',1,'cinema']]]
+  ['managehalls_0',['manageHalls',['../namespaceui.html#ad7e7b5b7d31375fdf45e4b70bcc24141',1,'ui']]],
+  ['managescreenings_1',['manageScreenings',['../namespaceui.html#a329650c2d74ac462664a53b585dc3f95',1,'ui']]],
+  ['managetickets_2',['manageTickets',['../namespaceui.html#a5422358ac5d942e7ef6ba507e04d111f',1,'ui']]]
 ];

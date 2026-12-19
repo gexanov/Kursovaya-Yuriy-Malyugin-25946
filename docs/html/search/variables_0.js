@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['bookingid_0',['bookingId',['../structcinema_1_1_cancelled_ticket.html#a7222324da8b87175ebda3183b4fcd5d8',1,'cinema::CancelledTicket']]],
-  ['bookings_1',['bookings',['../structcinema_1_1_booking_data.html#ab7fca2565dd242556e5e0297f75138fd',1,'cinema::BookingData']]]
+  ['amount_0',['amount',['../classcinema_1_1_regular_rate.html#a499a701efddaba161893e9adf04d226d',1,'cinema::RegularRate::amount'],['../classcinema_1_1_vip_rate.html#a953b25ab4504e28aae93ef51b5749d27',1,'cinema::VipRate::amount']]]
 ];

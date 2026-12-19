@@ -26,9 +26,13 @@
 #include <algorithm>
 #include <exception>
 #include <functional>
+#include <memory>
+#include <utility>
 
 namespace ui {
 namespace {
+
+constexpr int priceRole = Qt::UserRole + 1;
 
 /// Format a seat coordinate for staff and screen readers.
 QString seatLabel(cinema::Seat seat) {
@@ -513,8 +517,7 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
     const std::function<void()> updateTotal = [&fares, &total] {
         int amount = 0;
         for (const QComboBox* choice : fares) {
-            const cinema::Fare fare = static_cast<cinema::Fare>(choice->currentData().toInt());
-            amount += cinema::rateFor(fare).price();
+            amount += choice->currentData(priceRole).toInt();
         }
         total.setText(QStringLiteral("Итого: %1 ₽").arg(amount));
     };
@@ -528,10 +531,12 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
         grid->addWidget(owner, row, 1);
         QComboBox* fare = new QComboBox(fields);
         fare->setAccessibleName(QStringLiteral("Тариф · %1").arg(label));
-        fare->addItem(QStringLiteral("Обычный · %1 ₽").arg(cinema::rateFor(cinema::Fare::Regular).price()),
+        fare->addItem(QStringLiteral("Обычный · %1 ₽").arg(cinema::RegularRate::amount),
                       static_cast<int>(cinema::Fare::Regular));
-        fare->addItem(QStringLiteral("VIP · %1 ₽").arg(cinema::rateFor(cinema::Fare::Vip).price()),
+        fare->setItemData(fare->count() - 1, cinema::RegularRate::amount, priceRole);
+        fare->addItem(QStringLiteral("VIP · %1 ₽").arg(cinema::VipRate::amount),
                       static_cast<int>(cinema::Fare::Vip));
+        fare->setItemData(fare->count() - 1, cinema::VipRate::amount, priceRole);
         fares.push_back(fare);
         grid->addWidget(fare, row, 2);
         QObject::connect(fare, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, updateTotal);
@@ -567,7 +572,16 @@ std::optional<std::vector<cinema::PassengerSeat>> passengerNames(
                 return false;
             }
             const cinema::Fare fare = static_cast<cinema::Fare>(fares.at(index)->currentData().toInt());
-            result.push_back({seats.at(index), name, fare});
+            std::unique_ptr<cinema::TicketRate> rate;
+            if (fare == cinema::Fare::Vip) {
+                rate = std::make_unique<cinema::VipRate>();
+            } else if (fare == cinema::Fare::Regular) {
+                rate = std::make_unique<cinema::RegularRate>();
+            } else {
+                QMessageBox::warning(&dialog, QStringLiteral("Тариф"), QStringLiteral("Выберите тариф билета"));
+                return false;
+            }
+            result.push_back({seats.at(index), name, std::move(rate)});
         }
         return true;
     });

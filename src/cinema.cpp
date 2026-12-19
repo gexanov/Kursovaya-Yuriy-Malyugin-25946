@@ -136,7 +136,7 @@ void validateTicket(const Ticket& ticket, int nextId, std::set<int>& ids) {
     if (ticket.fare == Fare::Legacy) {
         if (ticket.price != 0) throw std::runtime_error("Некорректная цена старого билета");
     } else {
-        if ((ticket.fare != Fare::Regular && ticket.fare != Fare::Vip) || ticket.price <= 0) {
+        if (!isSaleFare(ticket.fare) || ticket.price <= 0) {
             throw std::runtime_error("Некорректный тариф или цена билета");
         }
         if (ticket.owner.empty()) throw std::runtime_error("Не указан владелец билета");
@@ -375,6 +375,7 @@ int Cinema::book(int screeningId, std::vector<PassengerSeat> seats) {
     if (seats.empty()) throw std::invalid_argument("Выберите хотя бы одно место");
     std::set<Seat> unique;
     for (PassengerSeat& item : seats) {
+        if (!item.rate) throw std::invalid_argument("Не указан тариф билета");
         if (!enabled(current, item.seat)) throw std::invalid_argument("Выбранное место недоступно");
         if (!unique.insert(item.seat).second) throw std::invalid_argument("Место выбрано дважды");
         if (bookingAt(screeningId, item.seat)) throw SeatOccupied("Место уже занято на этом сеансе");
@@ -385,9 +386,11 @@ int Cinema::book(int screeningId, std::vector<PassengerSeat> seats) {
     const int id = issue(updated.nextId);
     Booking booking{id, screeningId, {}};
     for (PassengerSeat& item : seats) {
-        const TicketRate& rate = rateFor(item.fare);
+        const Fare fare = item.rate->code();
+        if (!isSaleFare(fare)) throw std::invalid_argument("Неизвестный тариф билета");
+        const int price = calculatePrice(item.rate);
         booking.tickets.push_back({issue(updated.nextTicketId), item.seat, std::move(item.owner),
-                                   item.fare, rate.price()});
+                                   fare, price});
     }
     updated.bookings.push_back(std::move(booking));
     commit(std::move(updated));

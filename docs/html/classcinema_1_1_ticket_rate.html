@@ -113,12 +113,43 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a847ce0321e8df77717c76b190853b78d" id="r_a847ce0321e8df77717c76b190853b78d"><td class="memItemLeft" align="right" valign="top"><a id="a847ce0321e8df77717c76b190853b78d" name="a847ce0321e8df77717c76b190853b78d"></a>
 virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~TicketRate</b> ()</td></tr>
 <tr class="memdesc:a847ce0321e8df77717c76b190853b78d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy a rate through its base interface. <br /></td></tr>
+<tr class="memitem:a4d253a17d8b58d14d169848addeeba34" id="r_a4d253a17d8b58d14d169848addeeba34"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="namespacecinema.html#a38172953326bbadd1879a0382dc9c3d5">Fare</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4d253a17d8b58d14d169848addeeba34">code</a> () const =0</td></tr>
+<tr class="memdesc:a4d253a17d8b58d14d169848addeeba34"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the category recorded on the issued ticket.  <br /></td></tr>
 <tr class="memitem:aa31cdcd45897bf0198c33004088784ea" id="r_aa31cdcd45897bf0198c33004088784ea"><td class="memItemLeft" align="right" valign="top">virtual int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa31cdcd45897bf0198c33004088784ea">price</a> () const =0</td></tr>
 <tr class="memdesc:aa31cdcd45897bf0198c33004088784ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the charge in whole rubles.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Common pricing operation for both types of admission. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a4d253a17d8b58d14d169848addeeba34" name="a4d253a17d8b58d14d169848addeeba34"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4d253a17d8b58d14d169848addeeba34">&#9670;&#160;</a></span>code()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="namespacecinema.html#a38172953326bbadd1879a0382dc9c3d5">Fare</a> cinema::TicketRate::code </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Return the category recorded on the issued ticket. </p>
+
+<p>Implemented in <a class="el" href="classcinema_1_1_regular_rate.html#ab414e2c465fce96e2d51e6d0d5ed6ee1">cinema::RegularRate</a>, and <a class="el" href="classcinema_1_1_vip_rate.html#a2afae5d7c8f1a6acd6686de8f8bd5199">cinema::VipRate</a>.</p>
+
+</div>
+</div>
 <a id="aa31cdcd45897bf0198c33004088784ea" name="aa31cdcd45897bf0198c33004088784ea"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa31cdcd45897bf0198c33004088784ea">&#9670;&#160;</a></span>price()</h2>
 

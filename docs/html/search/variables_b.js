@@ -1,6 +1,8 @@
 var searchData=
 [
-  ['ticket_0',['ticket',['../structcinema_1_1_cancelled_ticket.html#a31858924a0871a644b986b9c0a87c147',1,'cinema::CancelledTicket']]],
-  ['tickets_1',['tickets',['../structcinema_1_1_booking.html#ad1c820bb9a124bcf347e5b79afe7b9da',1,'cinema::Booking']]],
-  ['title_2',['title',['../structcinema_1_1_screening.html#a24da6736fd65c94651779b781b8df9e9',1,'cinema::Screening::title'],['../structcinema_1_1_cancelled_ticket.html#a10a918a967904ec68bd207094cb87906',1,'cinema::CancelledTicket::title']]]
+  ['screeningid_0',['screeningId',['../structcinema_1_1_booking.html#ac5033cbd71ce01957cb127c68e4da946',1,'cinema::Booking::screeningId'],['../structcinema_1_1_cancelled_ticket.html#a2966a2cbacaaee9cb9ea297c377f650d',1,'cinema::CancelledTicket::screeningId']]],
+  ['screenings_1',['screenings',['../structcinema_1_1_booking_data.html#a2216de56f8cb7f3200fa7f9879ad81ed',1,'cinema::BookingData']]],
+  ['seat_2',['seat',['../structcinema_1_1_passenger_seat.html#a7a41195329b317aca82eecc17566770f',1,'cinema::PassengerSeat::seat'],['../structcinema_1_1_ticket.html#a3bc54412930673dd9510082ead21db2b',1,'cinema::Ticket::seat']]],
+  ['seatsperrow_3',['seatsPerRow',['../structcinema_1_1_hall.html#a939de03cbd242d58d56c7b9cdf466206',1,'cinema::Hall']]],
+  ['start_4',['start',['../structcinema_1_1_screening.html#a196a9d70403d21f98797fc336ee0dabf',1,'cinema::Screening::start'],['../structcinema_1_1_cancelled_ticket.html#a6ecbd91388082a0af593cb8cfb588b30',1,'cinema::CancelledTicket::start']]]
 ];

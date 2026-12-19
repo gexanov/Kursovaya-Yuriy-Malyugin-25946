@@ -1,30 +1,31 @@
 #include "fare.hpp"
 
-#include <stdexcept>
-
 namespace cinema {
-namespace {
-constexpr int basePrice = 300;
+
+bool isSaleFare(Fare code) {
+    return code == Fare::Regular || code == Fare::Vip;
 }
 
 TicketRate::~TicketRate() = default;
 
+int calculatePrice(const std::unique_ptr<TicketRate>& rate) {
+    return rate->price();
+}
+
+Fare RegularRate::code() const {
+    return Fare::Regular;
+}
+
 int RegularRate::price() const {
-    return basePrice;
+    return amount;
+}
+
+Fare VipRate::code() const {
+    return Fare::Vip;
 }
 
 int VipRate::price() const {
-    return basePrice + basePrice / 2;
-}
-
-const TicketRate& rateFor(Fare fare) {
-    static const RegularRate regular;
-    static const VipRate vip;
-    switch (fare) {
-    case Fare::Regular: return regular;
-    case Fare::Vip: return vip;
-    default: throw std::invalid_argument("Неизвестный тариф билета");
-    }
+    return amount;
 }
 
 } // namespace cinema

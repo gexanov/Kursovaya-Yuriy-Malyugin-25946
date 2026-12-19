@@ -185,14 +185,14 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>cancel</b> (int booki
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">screeningId</td><td><a class="el" href="structcinema_1_1_screening.html" title="Scheduled showing of a film in one hall.">Screening</a> for every requested seat. </td></tr>
-    <tr><td class="paramname">seats</td><td>Nonempty list of distinct open positions and their holders' names. </td></tr>
+    <tr><td class="paramname">seats</td><td>Requests moved into the model, each with a seat, a name and a rate.</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The new booking number. </dd></dl>
+<p>Each rate supplies its code and price by virtual dispatch. The ticket stores both values and does not retain a pointer to the strategy. </p><dl class="section return"><dt>Returns</dt><dd>The new booking number. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::invalid_argument</td><td>A seat is outside the plan, closed or repeated, or an input is invalid. </td></tr>
+    <tr><td class="paramname">std::invalid_argument</td><td>Invalid seat, name, missing rate or unsupported fare code. </td></tr>
     <tr><td class="paramname"><a class="el" href="classcinema_1_1_seat_occupied.html" title="A ticket already occupies the requested seat for this screening.">SeatOccupied</a></td><td>A requested seat already has a ticket for this screening. </td></tr>
   </table>
   </dd>

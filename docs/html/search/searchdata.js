@@ -4,8 +4,8 @@ var indexSectionsWithContent =
   1: "abchmprstv",
   2: "cu",
   3: "abcdf",
-  4: "abcdhlmoprsu~",
-  5: "bdfhimnoprst",
+  4: "abcdhilmoprsu~",
+  5: "abdfhimnoprst",
   6: "f",
   7: "abcefhimprst"
 };

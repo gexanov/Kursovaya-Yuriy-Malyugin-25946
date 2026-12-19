@@ -109,16 +109,53 @@ Inheritance diagram for cinema::VipRate:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:a2afae5d7c8f1a6acd6686de8f8bd5199" id="r_a2afae5d7c8f1a6acd6686de8f8bd5199"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacecinema.html#a38172953326bbadd1879a0382dc9c3d5">Fare</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2afae5d7c8f1a6acd6686de8f8bd5199">code</a> () const override</td></tr>
+<tr class="memdesc:a2afae5d7c8f1a6acd6686de8f8bd5199"><td class="mdescLeft">&#160;</td><td class="mdescRight">Identify the VIP category in the saved ticket.  <br /></td></tr>
 <tr class="memitem:a87a1cce0810578397084294e68221a77" id="r_a87a1cce0810578397084294e68221a77"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87a1cce0810578397084294e68221a77">price</a> () const override</td></tr>
 <tr class="memdesc:a87a1cce0810578397084294e68221a77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the base price plus the surcharge.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classcinema_1_1_ticket_rate"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classcinema_1_1_ticket_rate')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classcinema_1_1_ticket_rate.html">cinema::TicketRate</a></td></tr>
 <tr class="memitem:a847ce0321e8df77717c76b190853b78d inherit pub_methods_classcinema_1_1_ticket_rate" id="r_a847ce0321e8df77717c76b190853b78d"><td class="memItemLeft" align="right" valign="top">
 virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~TicketRate</b> ()</td></tr>
 <tr class="memdesc:a847ce0321e8df77717c76b190853b78d inherit pub_methods_classcinema_1_1_ticket_rate"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy a rate through its base interface. <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:a953b25ab4504e28aae93ef51b5749d27" id="r_a953b25ab4504e28aae93ef51b5749d27"><td class="memItemLeft" align="right" valign="top"><a id="a953b25ab4504e28aae93ef51b5749d27" name="a953b25ab4504e28aae93ef51b5749d27"></a>
+static constexpr int&#160;</td><td class="memItemRight" valign="bottom"><b>amount</b> = <a class="el" href="classcinema_1_1_regular_rate.html#a499a701efddaba161893e9adf04d226d">RegularRate::amount</a> + <a class="el" href="classcinema_1_1_regular_rate.html#a499a701efddaba161893e9adf04d226d">RegularRate::amount</a> / 2</td></tr>
+<tr class="memdesc:a953b25ab4504e28aae93ef51b5749d27"><td class="mdescLeft">&#160;</td><td class="mdescRight">VIP price in rubles. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>VIP admission with a 50 percent surcharge. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a2afae5d7c8f1a6acd6686de8f8bd5199" name="a2afae5d7c8f1a6acd6686de8f8bd5199"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2afae5d7c8f1a6acd6686de8f8bd5199">&#9670;&#160;</a></span>code()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespacecinema.html#a38172953326bbadd1879a0382dc9c3d5">Fare</a> cinema::VipRate::code </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Identify the VIP category in the saved ticket. </p>
+
+<p>Implements <a class="el" href="classcinema_1_1_ticket_rate.html#a4d253a17d8b58d14d169848addeeba34">cinema::TicketRate</a>.</p>
+
+</div>
+</div>
 <a id="a87a1cce0810578397084294e68221a77" name="a87a1cce0810578397084294e68221a77"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a87a1cce0810578397084294e68221a77">&#9670;&#160;</a></span>price()</h2>
 

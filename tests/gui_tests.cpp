@@ -1,6 +1,8 @@
 #include "app.hpp"
 
 #include <gtest/gtest.h>
+#include <memory>
+#include <utility>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -13,6 +15,7 @@
 #include <QTest>
 #include <QTimer>
 #include <functional>
+#include <vector>
 
 namespace {
 
@@ -72,14 +75,29 @@ TEST_F(Window, IssuesMixedTicketsAndCancelsOnlyOne) {
         ASSERT_EQ(rates.size(), 2);
         names[0]->setText("Иван Петров");
         names[1]->setText("Анна Соколова");
-        rates[1]->setCurrentIndex(1);
         QLabel* total = form.findChild<QLabel*>("ticketTotal");
         ASSERT_NE(total, nullptr);
+        EXPECT_EQ(total->text(), "Итого: 600 ₽");
+        rates[1]->setCurrentIndex(-1);
+        onDialog([](QDialog& warning) {
+            QMessageBox* box = qobject_cast<QMessageBox*>(&warning);
+            ASSERT_NE(box, nullptr);
+            EXPECT_EQ(box->text(), "Выберите тариф билета");
+            box->accept();
+        });
+        click(form, "Оформить билеты");
+        ASSERT_TRUE(form.isVisible());
+        rates[0]->setCurrentIndex(1);
+        rates[1]->setCurrentIndex(1);
+        EXPECT_EQ(total->text(), "Итого: 900 ₽");
+        rates[0]->setCurrentIndex(0);
         EXPECT_EQ(total->text(), "Итого: 750 ₽");
         click(form, "Оформить билеты");
     });
     click(window, "Забронировать");
     ASSERT_EQ(model.bookedCount(1), 2);
+    EXPECT_EQ(model.booking(1).tickets.front().fare, cinema::Fare::Regular);
+    EXPECT_EQ(model.booking(1).tickets.back().fare, cinema::Fare::Vip);
     EXPECT_EQ(available->text(), "Свободно 46 из 48");
     shows->setCurrentIndex(shows->findData(2));
     EXPECT_EQ(available->text(), "Свободно 48 из 48");
@@ -102,7 +120,11 @@ TEST_F(Window, IssuesMixedTicketsAndCancelsOnlyOne) {
 }
 
 TEST_F(Window, SearchesActiveAndArchivedTickets) {
-    model.book(1, {{{1, 1}, "Иван Петров"}, {{1, 2}, "Мария Соколова"}, {{1, 3}, "Иван Сидоров"}});
+    std::vector<cinema::PassengerSeat> requests;
+    requests.push_back({{1, 1}, "Иван Петров"});
+    requests.push_back({{1, 2}, "Мария Соколова"});
+    requests.push_back({{1, 3}, "Иван Сидоров"});
+    model.book(1, std::move(requests));
     model.cancelTicket(1, 1);
     App window(model);
     window.setAttribute(Qt::WA_DontShowOnScreen);
@@ -155,7 +177,9 @@ TEST_F(Window, CancellingInputDoesNotReserveSeats) {
 }
 
 TEST_F(Window, LockedScreeningShowsAnExplanation) {
-    model.book(1, {{{1, 1}, "Иван"}});
+    std::vector<cinema::PassengerSeat> requests;
+    requests.push_back({{1, 1}, "Иван"});
+    model.book(1, std::move(requests));
     App window(model);
     window.setAttribute(Qt::WA_DontShowOnScreen);
     window.show();
@@ -237,7 +261,10 @@ TEST_F(Window, EditsScreeningAndRestoresFormAfterConflict) {
 }
 
 TEST_F(Window, UpdatesOwnerBeforeCancellingGroup) {
-    model.book(1, {{{1, 1}, "Иван"}, {{1, 2}, "Мария"}});
+    std::vector<cinema::PassengerSeat> requests;
+    requests.push_back({{1, 1}, "Иван"});
+    requests.push_back({{1, 2}, "Мария"});
+    model.book(1, std::move(requests));
     App window(model);
     window.setAttribute(Qt::WA_DontShowOnScreen);
     window.show();
@@ -257,7 +284,9 @@ TEST_F(Window, UpdatesOwnerBeforeCancellingGroup) {
 }
 
 TEST_F(Window, ConfirmsGroupCancellationFromSeatPlan) {
-    model.book(1, {{{1, 2}, "Анна"}});
+    std::vector<cinema::PassengerSeat> requests;
+    requests.push_back({{1, 2}, "Анна"});
+    model.book(1, std::move(requests));
     App window(model);
     window.setAttribute(Qt::WA_DontShowOnScreen);
     window.show();

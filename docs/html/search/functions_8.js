@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['passengernames_0',['passengerNames',['../namespaceui.html#afbbaa6c8d4d26ca681e2e34886079631',1,'ui']]],
-  ['price_1',['price',['../classcinema_1_1_ticket_rate.html#aa31cdcd45897bf0198c33004088784ea',1,'cinema::TicketRate::price()'],['../classcinema_1_1_regular_rate.html#a1405473a944001e5aee3603ecd340d8c',1,'cinema::RegularRate::price()'],['../classcinema_1_1_vip_rate.html#a87a1cce0810578397084294e68221a77',1,'cinema::VipRate::price()']]]
+  ['operator_3c_0',['operator&lt;',['../namespacecinema.html#a1b1d734eda82f36a48b2ac9b33f57aed',1,'cinema']]],
+  ['operator_3d_3d_1',['operator==',['../namespacecinema.html#ac0128a9758f651c4183b68791651ceb6',1,'cinema']]]
 ];

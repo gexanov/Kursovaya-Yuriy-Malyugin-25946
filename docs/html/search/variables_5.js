@@ -1,7 +1,4 @@
 var searchData=
 [
-  ['maxhalls_0',['maxHalls',['../namespacecinema.html#a1bc6f25be0f78b591f45d5ddf252f288',1,'cinema']]],
-  ['maxrows_1',['maxRows',['../namespacecinema.html#a1ba65bde1504c409d4e06f061486746b',1,'cinema']]],
-  ['maxscreenings_2',['maxScreenings',['../namespacecinema.html#acce7ff178ee2fc19b87c4a282ba8145a',1,'cinema']]],
-  ['maxseatsperrow_3',['maxSeatsPerRow',['../namespacecinema.html#a44b72bbbea10d1ce88c2d37d7e7cb67b',1,'cinema']]]
+  ['id_0',['id',['../structcinema_1_1_hall.html#af831890885fc6df47660e9095a54fafa',1,'cinema::Hall::id'],['../structcinema_1_1_screening.html#aefc663943a7e8c377d4a20ac6f83d728',1,'cinema::Screening::id'],['../structcinema_1_1_ticket.html#aedee6798cd89ab504bf48d5412b22c3d',1,'cinema::Ticket::id'],['../structcinema_1_1_booking.html#a23e2ba920418596b7ca78ec12de8d421',1,'cinema::Booking::id']]]
 ];

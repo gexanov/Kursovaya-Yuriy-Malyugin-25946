@@ -5,6 +5,7 @@
 
 #include "fare.hpp"
 
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -69,7 +70,7 @@ struct Screening {
 struct PassengerSeat {
     Seat seat;         ///< Requested position in the screening's hall.
     std::string owner; ///< Name to print on the ticket.
-    Fare fare = Fare::Regular; ///< Admission category selected for this seat.
+    std::unique_ptr<TicketRate> rate = std::make_unique<RegularRate>(); ///< Owned rate, regular by default.
 };
 
 /// Active admission for one person and seat in the parent booking's screening.
@@ -208,9 +209,11 @@ public:
     /**
      * @brief Issue all requested tickets together, assigning a separate number to each.
      * @param screeningId Screening for every requested seat.
-     * @param seats Nonempty list of distinct open positions and their holders' names.
+     * @param seats Requests moved into the model, each with a seat, a name and a rate.
+     * @details Each rate supplies its code and price by virtual dispatch. The ticket
+     * stores both values and does not retain a pointer to the strategy.
      * @return The new booking number.
-     * @throws std::invalid_argument A seat is outside the plan, closed or repeated, or an input is invalid.
+     * @throws std::invalid_argument Invalid seat, name, missing rate or unsupported fare code.
      * @throws SeatOccupied A requested seat already has a ticket for this screening.
      */
     int book(int screeningId, std::vector<PassengerSeat> seats);
